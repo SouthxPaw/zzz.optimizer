@@ -84857,8 +84857,8 @@
       "CritDamage": 5000,
       "PenRate": 0,
       "BreakStun": 86,
-      "ElementAbnormalPower": 168,
-      "ElementMystery": 112,
+      "ElementAbnormalPower": 112,
+      "ElementMystery": 168,
       "SpBarPoint": 12
     },
     "potentials": [],
