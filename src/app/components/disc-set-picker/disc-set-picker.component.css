@@ -150,10 +150,10 @@
     padding: 10px}
 }
 /*
- * The set list is a grid for the same reason .agent-select-grid is: a bounded,
- * scrollable region beats one very tall column. Columns are wide (min 380px)
- * because each card carries two paragraphs of bonus text - narrow columns make
- * the cards as tall as they are wide, which reads as a grid of squares rather
- * than the wide rows this list had before.
+ * The set list is a single column: each card carries two paragraphs of bonus
+ * text, so side-by-side columns make the cards nearly as tall as they are wide
+ * and the text cramped. Stacked full-width rectangles keep the effect text on
+ * few lines and let the eye scan one card per row. The region stays bounded and
+ * scrollable so the modal does not grow to the length of the whole set list.
  */
-.disc-set-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;max-height:55vh;overflow-y:auto;padding:10px;background:#151515;border-radius:8px}
+.disc-set-grid{display:grid;grid-template-columns:1fr;gap:12px;max-height:55vh;overflow-y:auto;padding:10px;background:#151515;border-radius:8px}
