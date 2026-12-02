@@ -1665,13 +1665,7 @@
           }
         }
       ],
-      "debuffs": [
-        {
-          "type": "StunDMGMult",
-          "value": "80",
-          "format": "%"
-        }
-      ],
+      "debuffs": [],
       "dazeBonus": 0.2
     },
     "rarity": "S",
@@ -12206,7 +12200,13 @@
     "id": 1331,
     "name": "Vivian",
     "scoring": {
-      "buffs": [],
+      "buffs": [
+        {
+          "type": "AnomalyMastery",
+          "value": "18",
+          "format": "flat"
+        }
+      ],
       "debuffs": [],
       "dazeBonus": 0
     },
@@ -25578,9 +25578,26 @@
           "type": "ImpactBonus",
           "value": "25",
           "format": "flat"
+        },
+        {
+          "type": "ImpactBonus",
+          "value": "0",
+          "format": "flat",
+          "condition": {
+            "sourceStat": "atk",
+            "threshold": 2800,
+            "ratio": 0.034,
+            "cap": 20
+          }
         }
       ],
-      "debuffs": [],
+      "debuffs": [
+        {
+          "type": "StunDMGMult",
+          "value": "20",
+          "format": "%"
+        }
+      ],
       "dazeBonus": 0
     },
     "rarity": "S",
@@ -33950,11 +33967,6 @@
         {
           "type": "RESShred",
           "value": "25",
-          "format": "%"
-        },
-        {
-          "type": "StunDMGMult",
-          "value": "35",
           "format": "%"
         }
       ],
@@ -46220,13 +46232,7 @@
           }
         }
       ],
-      "debuffs": [
-        {
-          "type": "StunDMGMult",
-          "value": "35",
-          "format": "%"
-        }
-      ],
+      "debuffs": [],
       "dazeBonus": 75
     },
     "rarity": "S",
@@ -58324,13 +58330,7 @@
           }
         }
       ],
-      "debuffs": [
-        {
-          "type": "StunDMGMult",
-          "value": "30",
-          "format": "%"
-        }
-      ],
+      "debuffs": [],
       "dazeBonus": 0
     },
     "rarity": "S",
@@ -70200,13 +70200,7 @@
     "name": "Koleda",
     "scoring": {
       "buffs": [],
-      "debuffs": [
-        {
-          "type": "StunDMGMult",
-          "value": "70",
-          "format": "%"
-        }
-      ],
+      "debuffs": [],
       "dazeBonus": 60
     },
     "rarity": "S",
@@ -84725,5 +84719,105 @@
     },
     "potentials": [],
     "Icon": "Severian"
+  },
+  {
+    "id": 1601,
+    "name": "Sunbringer",
+    "scoring": {
+      "buffs": [
+        {
+          "type": "CRITRateBonus",
+          "value": "40",
+          "format": "%"
+        },
+        {
+          "type": "CRITRateBonus",
+          "value": "0",
+          "format": "%",
+          "condition": {
+            "sourceStat": "critDmg",
+            "threshold": 0,
+            "ratio": 0.35
+          }
+        },
+        {
+          "type": "LacerationBonus",
+          "value": "25",
+          "format": "%"
+        }
+      ],
+      "debuffs": [
+        {
+          "type": "DEFShred",
+          "value": "20",
+          "format": "%"
+        }
+      ],
+      "dazeBonus": 0
+    },
+    "rarity": "S",
+    "faction": null,
+    "element": {
+      "id": 201,
+      "name": "Fire"
+    },
+    "specialty": {
+      "id": 7,
+      "name": "Armorer"
+    },
+    "lvl60_stats": {
+      "HpMax": 5736,
+      "Defence": 441,
+      "Attack": 626,
+      "Crit": 3380,
+      "CritDamage": 5000,
+      "PenRate": 0,
+      "BreakStun": 93,
+      "ElementAbnormalPower": 78,
+      "ElementMystery": 77,
+      "SpBarPoint": 15,
+      "LacerationDamage": 15000,
+      "SharpnessAutoAccumulation": 15
+    },
+    "potentials": [],
+    "Icon": "Sunbringer"
+  },
+  {
+    "id": 1661,
+    "name": "Robin",
+    "scoring": {
+      "buffs": [
+        {
+          "type": "ATKBonus",
+          "value": "800",
+          "format": "flat"
+        }
+      ],
+      "debuffs": [],
+      "dazeBonus": 0
+    },
+    "rarity": "S",
+    "element": {
+      "id": 205,
+      "name": "Ether"
+    },
+    "specialty": {
+      "id": 5,
+      "name": "Defense"
+    },
+    "lvl60_stats": {
+      "HpMax": 8754,
+      "Defence": 706,
+      "Attack": 750,
+      "Crit": 500,
+      "CritDamage": 5000,
+      "PenRate": 0,
+      "BreakStun": 90,
+      "ElementAbnormalPower": 96,
+      "ElementMystery": 95,
+      "SpBarPoint": 12
+    },
+    "potentials": [],
+    "Icon": "Robin"
   }
 ]

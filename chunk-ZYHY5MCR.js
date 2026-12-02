@@ -1,0 +1,1 @@
+var e={1091:"Frost",1371:"AuricInk",1431:"HonedEdge",1601:"GenesisFlare"};function t(n){return e[n.toString()]}var r=Object.fromEntries(Object.values(e).map(n=>[n,`Icon${n}.webp`]));export{t as a,r as b};
