@@ -4993,15 +4993,15 @@
       "breakpoints": {
         "hp": {
           "min": 8500,
-          "optimal": 10000
+          "optimal": 24000
         },
         "atk": {
-          "min": 1570,
-          "optimal": 1570
+          "min": 1600,
+          "optimal": 1800
         },
         "def": {
-          "min": 660,
-          "optimal": 660
+          "min": 800,
+          "optimal": 900
         },
         "impact": {
           "min": 0,
@@ -5016,8 +5016,8 @@
           "optimal": 25
         },
         "critDmg": {
-          "min": 41,
-          "optimal": 41
+          "min": 40,
+          "optimal": 40
         },
         "anomalyProficiency": {
           "min": 0,
