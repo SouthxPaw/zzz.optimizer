@@ -339,4 +339,77 @@ describe('ScoringService', () => {
       expect(() => service.detectBuildType(sixDiscs(), 'agent1')).not.toThrow();
     });
   });
+
+  describe('LacerationBonus buff', () => {
+    /**
+     * Armorers deal Sharp DMG, which substitutes Laceration for CRIT DMG.
+     * LacerationBonus raises that multiplier rather than adding a DMG% bonus,
+     * so it is applied inside estimateBuildDamage rather than via stats.
+     *
+     * The buff is gated on the Armorer ROLE, not on any particular agent, so
+     * these specs use a synthetic agent: they must hold for every Armorer.
+     */
+    const armorerStats = {
+      ATK: 2000,
+      DEF: 3000,
+      critRate: 80,
+      critDMG: 50,
+      lacerationDamage: 150,
+    };
+
+    function estimate(role: string, buffs: any[], debuffs: any[] = []) {
+      return service.estimateBuildDamage(
+        armorerStats,
+        'test-armorer',
+        'Test Armorer',
+        role,
+        'Fire',
+        0,
+        { buffs, debuffs, dazeBonus: 0 }
+      );
+    }
+
+    const laceration25 = [{ type: 'LacerationBonus', value: '25', format: '%' }];
+
+    it('increases Armorer Sharp DMG', () => {
+      const withoutBuff = estimate('Armorer', []);
+      const withBuff = estimate('Armorer', laceration25);
+
+      expect(withBuff.sharpDamage!).toBeGreaterThan(withoutBuff.sharpDamage!);
+    });
+
+    it('reports Sharp DMG as the damage type for Armorers', () => {
+      expect(estimate('Armorer', laceration25).damageType).toBe('sharp');
+    });
+
+    it('is ignored for non-Armorer roles', () => {
+      const withoutBuff = estimate('Attack', []);
+      const withBuff = estimate('Attack', laceration25);
+
+      expect(withBuff.totalDamage).toBe(withoutBuff.totalDamage);
+    });
+
+    it('scales Sharp DMG with the size of the bonus', () => {
+      const small = estimate('Armorer', [{ type: 'LacerationBonus', value: '10', format: '%' }]);
+      const large = estimate('Armorer', [{ type: 'LacerationBonus', value: '50', format: '%' }]);
+
+      expect(large.sharpDamage!).toBeGreaterThan(small.sharpDamage!);
+    });
+
+    it('accumulates multiple LacerationBonus buffs', () => {
+      const single = estimate('Armorer', laceration25);
+      const stacked = estimate('Armorer', [...laceration25, ...laceration25]);
+
+      expect(stacked.sharpDamage!).toBeGreaterThan(single.sharpDamage!);
+    });
+
+    it('combines with a DEF Shred debuff on the Sharp DMG path', () => {
+      const withoutShred = estimate('Armorer', laceration25);
+      const withShred = estimate('Armorer', laceration25, [
+        { type: 'DEFShred', value: '20', format: '%' },
+      ]);
+
+      expect(withShred.sharpDamage!).toBeGreaterThan(withoutShred.sharpDamage!);
+    });
+  });
 });
