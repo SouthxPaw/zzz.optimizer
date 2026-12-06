@@ -1,6 +1,20 @@
 {
   "versions": [
     {
+      "version": "7.1.20",
+      "date": "2026-12-06",
+      "features": [],
+      "fixes": [
+        "Build ratings no longer change on their own when you reload the page. Discs were stored in two places that could fall out of step, and whichever copy was read decided your rating",
+        "A substat typed in without picking a stat is no longer saved. It was being counted as a wasted stat and dragging your rating down. Discs already saved this way are repaired automatically",
+        "Agent passives now count toward the damage part of your rating. Bonuses like Sunbringer's Laceration buff and DEF Shred were being left out entirely",
+        "Armorer agents are now warned when CRIT Rate passes 200 percent. Their CRIT Rate keeps paying off past the usual 100 percent cap, but it stops helping at 200 and anything above that is wasted"
+      ],
+      "improvements": [
+        "Confirmed the Armorer scoring profile against Sunbringer. The weights were marked provisional when Claret was the only Armorer"
+      ]
+    },
+    {
       "version": "7.1.17",
       "date": "2026-11-24",
       "features": [],
