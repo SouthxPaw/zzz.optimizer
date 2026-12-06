@@ -24,6 +24,7 @@ import {
   calculateSharpDamage,
   calculateDazeContribution,
   calculateAnomalyBuildup,
+  ARMORER_CRIT_RATE_CAP,
 } from '../constants/damage-formulas';
 import {
   ENEMY_PROFILES,
@@ -36,6 +37,17 @@ import {
 import { SkillParserService } from './skill-parser.service';
 import { versionedUrl } from '../utils/versioned-url';
 import { hasValidationErrors } from '../utils/disc-validation';
+
+/**
+ * Buff/debuff payload fed into damage estimation. Every field is optional
+ * because the shape comes straight from agents.json, where an agent may declare
+ * only buffs, only debuffs, or only a daze bonus. All reads below are guarded.
+ */
+interface ScoringBuffs {
+  buffs?: any[];
+  debuffs?: any[];
+  dazeBonus?: number;
+}
 
 interface AgentBreakpoint {
   min: number;
@@ -1049,8 +1061,8 @@ export class ScoringService {
     agentRole: string,
     agentElement: string,
     elementalDMGBonus: number = 0,
-    agentScoring?: { buffs: any[]; debuffs: any[]; dazeBonus: number },
-    wengineScoring?: { buffs: any[]; debuffs: any[]; dazeBonus: number },
+    agentScoring?: ScoringBuffs,
+    wengineScoring?: ScoringBuffs,
     wEngineRefinement?: number
   ): {
     directDamage: number;
@@ -1471,9 +1483,10 @@ export class ScoringService {
       Stun: 30000,      // Moderate direct damage
       Support: 15000,   // Lower expected damage (they contribute buffs instead)
       Defense: 20000,   // Low-moderate damage
-      Armorer: 28000,   // PROVISIONAL: Sharp DMG scales off DEF, a much smaller stat pool
-                        // than ATK, so a built Armorer lands around 55% of an Attack
-                        // agent's output. Recalibrate against real numbers on release.
+      Armorer: 28000,   // Sharp DMG scales off DEF, a much smaller stat pool than ATK,
+                        // so a built Armorer lands around 55% of an Attack agent's
+                        // output. Still an estimate - worth recalibrating against
+                        // measured Claret/Sunbringer numbers.
     };
 
     // For Stun agents, also factor in Daze contribution
@@ -2039,8 +2052,8 @@ export class ScoringService {
     agentRole?: string,
     agentElement?: string,
     agentLevel?: number,
-    agentScoring?: { buffs: any[]; debuffs: any[]; dazeBonus: number },
-    wengineScoring?: { buffs: any[]; debuffs: any[]; dazeBonus: number },
+    agentScoring?: ScoringBuffs,
+    wengineScoring?: ScoringBuffs,
     upgradePlan?: UpgradePlan,  // NEW: Use upgrade plan if provided
     preferredBuildType?: string
   ): { score: number; rating: BuildRating; breakdown: any } {
@@ -2208,13 +2221,19 @@ export class ScoringService {
     const feedback: FeedbackItem[] = [];
     const breakpoints = this.agentBreakpoints[agentId];
 
-    // Armorers "CRIT twice": CRIT Rate past 100% rolls a second Laceration check,
-    // so it keeps scaling instead of being wasted - they actively want to build
-    // well past 100%. The formula only flattens at 200%, which is not reachable
-    // in practice, so for feedback purposes an Armorer simply cannot overcap.
-    // None of the CRIT Rate overcap/wasted-stat rules below apply to them.
-    // See calculateLacerationModifier() in damage-formulas.ts.
+    // Armorers "CRIT twice": CRIT Rate past 100% rolls a second Laceration
+    // check, so it keeps scaling where it would be wasted on anyone else. That
+    // second check is itself capped at 100%, so the modifier flattens at 200%
+    // CRIT Rate and everything above it is dead - see
+    // calculateLacerationModifier() in damage-formulas.ts.
+    //
+    // 200% is reachable on a built Armorer (a 4pc Monument of the Star + 2pc
+    // Woodpecker Electro Sunbringer lands past it), so the overcap rules below
+    // are not skipped for Armorers outright - their ceiling is just raised from
+    // 100% to 200%.
     const isArmorer = agentRole === 'Armorer';
+    const critRateCeiling = isArmorer ? ARMORER_CRIT_RATE_CAP : 100;
+    const isCritRateOvercapped = stats.critRate >= critRateCeiling;
 
     // If no breakpoints defined, we can't give stat-specific feedback
     if (!breakpoints) {
@@ -2288,13 +2307,12 @@ export class ScoringService {
       energyRegen: { value: stats.energyRegen, label: 'Energy Regen', unit: '%', substatName: 'Energy Regen' },
     };
 
-    // Check for CRIT Rate overcap (warn if > 100%).
-    // Armorers are never warned: they want CRIT Rate well past 100%, and the
-    // formula only flattens at 200%, which is not reachable in practice.
-    if (!isArmorer && stats.critRate > 100) {
-      const overcap = stats.critRate - 100;
-      // Only show the specific overcap value if it's >= 1% (i.e., total critRate >= 101%)
-      const message = stats.critRate >= 101
+    // Check for CRIT Rate overcap. The ceiling is 100% for most agents and
+    // 200% for Armorers, whose excess rolls a second Laceration check.
+    if (stats.critRate > critRateCeiling) {
+      const overcap = stats.critRate - critRateCeiling;
+      // Only show the specific overcap value once it rounds to at least 1%.
+      const message = stats.critRate >= critRateCeiling + 1
         ? `CRIT Rate overcapped by ${overcap.toFixed(1)}% (${stats.critRate.toFixed(1)}% total)`
         : `CRIT Rate is overcapped - watch out for rolling more crit rate substats`;
       feedback.push({
@@ -2430,9 +2448,9 @@ export class ScoringService {
           lowRollPriorityStats.push(displayName);
         }
 
-        // Skip CRIT Rate check if overcapped - it's now a wasted stat.
-        // Never applies to Armorers: CRIT Rate is never a wasted stat for them.
-        if (sub.type === 'CRIT_Rate' && !isArmorer && stats.critRate >= 100) {
+        // CRIT Rate past the agent's ceiling is a wasted stat. Armorers keep
+        // scaling to 200% rather than 100%, but they do have a ceiling.
+        if (sub.type === 'CRIT_Rate' && isCritRateOvercapped) {
           wastedStats.push('CRIT Rate');
         } else if (weight < 1.0) {
           // Only flag as wasted if weight < 1.0 (not highly valued in this build)
@@ -2464,12 +2482,13 @@ export class ScoringService {
           }
 
           // Second filter: Check if stat should be excluded.
-          // CRIT Rate never stops paying off for an Armorer, so it is never
-          // dropped from their suggestions - not at 100%, and not at their
-          // "optimal" breakpoint either.
-          const isCritRateOvercap = stat === 'CRIT_Rate' && !isArmorer && (
-            stats.critRate >= 100 ||
-            (stats.critRate >= breakpoints.breakpoints.critRate.optimal && stats.critRate >= 50)
+          // CRIT Rate keeps paying off for an Armorer up to 200%, so it is only
+          // dropped from their suggestions once that ceiling is reached. The
+          // breakpoint-based exclusion stays non-Armorer-only: their "optimal"
+          // breakpoint sits far below where the stat actually stops scaling.
+          const isCritRateOvercap = stat === 'CRIT_Rate' && (
+            isCritRateOvercapped ||
+            (!isArmorer && stats.critRate >= breakpoints.breakpoints.critRate.optimal && stats.critRate >= 50)
           );
           const isMainStatConflict = stat === mainStatWeightKey ||
             (stat.includes('ATK') && disc.mainStat.type.includes('ATK')) ||

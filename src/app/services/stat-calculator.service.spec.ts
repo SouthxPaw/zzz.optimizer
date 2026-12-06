@@ -297,4 +297,158 @@ describe('StatCalculatorService', () => {
       expect(bonuses).toEqual([]);
     });
   });
+
+  /**
+   * Refinement raises the values in a W-Engine's Overclock block and nothing
+   * else: base stat, secondary stat and disc contributions are all identical at
+   * W1 and W5. So moving refinement must change exactly the stats the engine
+   * declares in effect.properties, and leave every other field untouched.
+   *
+   * Stated as a property rather than against one engine, so an engine added
+   * later with an unusual Overclock block is covered without new specs.
+   */
+  describe('W-Engine refinement isolation', () => {
+    /** Maps a refinement property type onto the BaseStats field it feeds. */
+    const STAT_FIELD: { [type: string]: keyof BaseStats } = {
+      'ATK%': 'atkpercent',
+      'HP%': 'hppercent',
+      'DEF%': 'defpercent',
+      CRIT_Rate: 'critRate',
+      CRIT_DMG: 'critDmg',
+      Impact: 'impactpercent',
+      // Refinement Anomaly Mastery is flat, not a percentage - see
+      // applyRefinementBonuses(), where the Format carries no '%'.
+      Anomaly_Mastery: 'anomalyMastery',
+      Anomaly_Proficiency: 'anomalyProficiency',
+      Energy_Regen: 'energyRegenPercent',
+      PEN_Ratio: 'penRatio',
+    };
+
+    /**
+     * A W-Engine whose Overclock block grants `types`, scaling W1 -> W5. The
+     * specialty is set by the caller so it matches (or deliberately misses) the
+     * agent's.
+     */
+    function engineGranting(types: string[], specialty = 'Attack'): any {
+      return {
+        id: 'engine-1',
+        name: 'Test Engine',
+        rarity: 'S',
+        specialty,
+        baseAtk: 600,
+        baseStatType: 'ATK',
+        subStat: { type: 'ATK%', value: 30 },
+        effect: {
+          name: 'Effect',
+          description: '',
+          properties: types.map(type => ({
+            name: type,
+            type,
+            values: { W1: 8, W2: 9.2, W3: 10.4, W4: 11.6, W5: 12.8 },
+          })),
+        },
+      };
+    }
+
+    function sixDiscs() {
+      return {
+        Drive1: disc('Drive1' as DiscSlot),
+        Drive2: disc('Drive2' as DiscSlot),
+        Drive3: disc('Drive3' as DiscSlot),
+        Drive4: disc('Drive4' as DiscSlot, { mainStat: { type: 'CRIT_DMG' as MainStatType, value: 48 } }),
+        Drive5: disc('Drive5' as DiscSlot, { mainStat: { type: 'Element_DMG' as MainStatType, value: 30 } }),
+        Drive6: disc('Drive6' as DiscSlot, { mainStat: { type: 'ATK%' as MainStatType, value: 30 } }),
+      };
+    }
+
+    function statsAt(a: Agent, wEngine: any, refinement: number): BaseStats {
+      service.clearCache();
+      return service.calculateFinalStats(a, 60, wEngine, sixDiscs(), 0, refinement);
+    }
+
+    /** Fields that differ between two stat blocks. */
+    function movedFields(a: any, b: any): string[] {
+      return Object.keys(a).filter(k => a[k] !== b[k]).sort();
+    }
+
+    /**
+     * A percentage bonus legitimately moves two fields: the percent field it
+     * feeds, and the flat stat derived from it by applyPercentageFormula. Both
+     * are expected; anything else is leakage.
+     */
+    const DERIVED_FROM: { [field: string]: string } = {
+      atkpercent: 'atk',
+      hppercent: 'hp',
+      defpercent: 'def',
+      impactpercent: 'impact',
+      anomalyMasteryPercent: 'anomalyMastery',
+      energyRegenPercent: 'energyRegen',
+    };
+
+    function allowedFields(fields: string[]): string[] {
+      const allowed = new Set<string>();
+      fields.forEach(f => {
+        allowed.add(f);
+        if (DERIVED_FROM[f]) allowed.add(DERIVED_FROM[f]);
+      });
+      return [...allowed].sort();
+    }
+
+    Object.entries(STAT_FIELD).forEach(([type, field]) => {
+      it(`changes only ${field} (and its derived stat) when the Overclock block grants ${type}`, () => {
+        const a = agent({ specialty: 'Attack' as any });
+        const engine = engineGranting([type]);
+
+        const moved = movedFields(statsAt(a, engine, 1), statsAt(a, engine, 5));
+        const allowed = allowedFields([field]);
+
+        expect(moved.filter(f => !allowed.includes(f))).toEqual([]);
+        expect(moved).toContain(field);
+      });
+    });
+
+    it('changes every declared stat when the Overclock block grants several', () => {
+      const a = agent({ specialty: 'Attack' as any });
+      const engine = engineGranting(['CRIT_Rate', 'ATK%']);
+
+      const moved = movedFields(statsAt(a, engine, 1), statsAt(a, engine, 5));
+      const allowed = allowedFields(['critRate', 'atkpercent']);
+
+      expect(moved.filter(f => !allowed.includes(f))).toEqual([]);
+      expect(moved).toContain('critRate');
+      expect(moved).toContain('atkpercent');
+    });
+
+    it('raises a granted stat by exactly the W1 -> W5 Overclock delta', () => {
+      const a = agent({ specialty: 'Attack' as any });
+      const engine = engineGranting(['CRIT_Rate']);
+
+      const r1 = statsAt(a, engine, 1);
+      const r5 = statsAt(a, engine, 5);
+
+      expect(r5.critRate - r1.critRate).toBeCloseTo(12.8 - 8, 5);
+    });
+
+    it('leaves every stat untouched when the engine specialty does not match', () => {
+      const a = agent({ specialty: 'Attack' as any });
+      const engine = engineGranting(['CRIT_Rate'], 'Support');
+
+      const moved = movedFields(statsAt(a, engine, 1), statsAt(a, engine, 5));
+
+      expect(moved).toEqual([]);
+    });
+
+    it('is monotonic: no stat decreases as refinement rises', () => {
+      const a = agent({ specialty: 'Attack' as any });
+      const engine = engineGranting(Object.keys(STAT_FIELD));
+
+      const r1 = statsAt(a, engine, 1) as any;
+      const r5 = statsAt(a, engine, 5) as any;
+
+      const decreased = Object.keys(r1).filter(
+        k => typeof r1[k] === 'number' && r5[k] < r1[k]
+      );
+      expect(decreased).toEqual([]);
+    });
+  });
 });

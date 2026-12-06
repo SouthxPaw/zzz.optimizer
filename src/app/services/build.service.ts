@@ -4,6 +4,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import { DbService } from './db.service';
 import { StatCalculatorService } from './stat-calculator.service';
 import { ScoringService } from './scoring.service';
+import { DiscService } from './disc.service';
 import { Agent, BaseStats } from '../models/agent.model';
 import { WEngine } from '../models/wengine.model';
 import { Disc } from '../models/disc.model';
@@ -21,7 +22,21 @@ export interface AgentBuild {
   mindscapeLevel: number; // 0-6
   equippedWEngine?: WEngine;
   wEngineRefinement: number; // 1-5 (number of copies: 1 copy = refinement 1, 5 copies = refinement 5)
+  /**
+   * Discs equipped in Drive1-6, as full objects for convenience of use.
+   *
+   * These are NOT the source of truth - DiscService owns the inventory, and
+   * these are rehydrated from it on load (see hydrateEquippedDiscs). Only the
+   * uids are persisted; see toPersistableBuild. Previously the whole disc was
+   * written here, which let the stored copy drift from the inventory and made a
+   * build's rating depend on which copy happened to be read.
+   */
   equippedDiscs: { [slot: string]: Disc }; // Drive1-6
+  /**
+   * Persisted form of equippedDiscs: slot -> disc uid. Written on save and
+   * resolved back into equippedDiscs on load.
+   */
+  equippedDiscUids?: { [slot: string]: string };
   enabledDiscs?: { [slot: string]: boolean }; // Track which discs are enabled (default true)
   calculatedStats: BaseStats; // Final calculated stats
   score: number; // Overall build rating
@@ -54,9 +69,41 @@ export class BuildService {
     private db: DbService,
     private statCalculator: StatCalculatorService,
     private scoringService: ScoringService,
+    private discService: DiscService,
     @Inject(PLATFORM_ID) private platformId: Object
   ) {
     this.loadBuilds();
+
+    // The disc inventory loads asynchronously from IndexedDB and changes as the
+    // user edits gear, so re-resolve equipped discs whenever it emits. This is
+    // what keeps a build's discs identical to the inventory copy rather than a
+    // snapshot that can drift. Skips the initial empty emission so builds keep
+    // their embedded fallback until real inventory arrives.
+    if (isPlatformBrowser(this.platformId)) {
+      this.discService.discs$.subscribe(discs => {
+        if (discs.length === 0) return;
+
+        const builds = this.buildsSubject.value;
+        if (builds.length === 0) return;
+
+        // Only re-emit if a build's discs actually changed. The inventory emits
+        // on every disc edit, and re-emitting unconditionally would push a new
+        // value through every builds$ subscriber for no reason.
+        const changed = builds.filter(build => this.hydrateEquippedDiscs(build));
+        if (changed.length === 0) return;
+
+        this.buildsSubject.next([...builds]);
+
+        const selectedId = this.selectedBuildSubject.value?.id;
+        if (selectedId && changed.some(b => b.id === selectedId)) {
+          const refreshed = builds.find(b => b.id === selectedId);
+          if (refreshed) {
+            // New reference so OnPush views pick the change up.
+            this.selectedBuildSubject.next({ ...refreshed });
+          }
+        }
+      });
+    }
   }
 
   /**
@@ -108,10 +155,30 @@ export class BuildService {
               }
             });
           }
+
+          // Drop substats saved without a stat type. The disc form pads to four
+          // rows, and older builds persisted those blanks as { type: '' }. They
+          // match no weight table entry, so scoring counted them as wasted stats
+          // and the build rating came out lower than the gear deserved.
+          if (build.equippedDiscs) {
+            Object.values(build.equippedDiscs).forEach((disc: any) => {
+              if (Array.isArray(disc?.subStats)) {
+                disc.subStats = disc.subStats.filter((s: any) => !!s?.type);
+              }
+            });
+          }
+
+          // Resolve equipped discs from the inventory. Pre-migration builds
+          // carry whole disc objects here; those act as the fallback until the
+          // inventory has loaded, after which the subscription below re-resolves.
+          this.hydrateEquippedDiscs(build);
         });
 
-        // Save migrated builds back to localStorage
-        localStorage.setItem('zzz-optimizer-builds', JSON.stringify(builds));
+        // Save migrated builds back to localStorage, in the uid-only form.
+        localStorage.setItem(
+          'zzz-optimizer-builds',
+          JSON.stringify(builds.map((b: AgentBuild) => this.toPersistableBuild(b)))
+        );
 
         this.buildsSubject.next(builds);
 
@@ -142,12 +209,84 @@ export class BuildService {
     }
 
     try {
-      localStorage.setItem('zzz-optimizer-builds', JSON.stringify(builds));
+      localStorage.setItem(
+        'zzz-optimizer-builds',
+        JSON.stringify(builds.map(b => this.toPersistableBuild(b)))
+      );
       this.buildsSubject.next(builds);
     } catch (error) {
       console.error('Error saving builds:', error);
       throw error;
     }
+  }
+
+  /**
+   * Strip the equipped disc objects down to their uids for storage.
+   *
+   * DiscService owns the disc inventory; persisting whole copies here let the
+   * two drift apart, so a build could score against stale disc data. Storing
+   * uids keeps a single source of truth.
+   */
+  private toPersistableBuild(build: AgentBuild): any {
+    const { equippedDiscs, ...rest } = build;
+
+    // Keep an embedded copy alongside the uids. The uids are what hydration
+    // reads, so the inventory stays the source of truth - but if a disc is
+    // missing from it (inventory still loading, or the disc was deleted) this
+    // copy keeps the slot populated instead of silently emptying the build.
+    const equippedDiscUids: { [slot: string]: string } = {};
+    const equippedDiscsFallback: { [slot: string]: Disc } = {};
+    Object.entries(equippedDiscs || {}).forEach(([slot, disc]) => {
+      if (disc?.uid) {
+        equippedDiscUids[slot] = disc.uid;
+        equippedDiscsFallback[slot] = disc;
+      }
+    });
+
+    return { ...rest, equippedDiscUids, equippedDiscs: equippedDiscsFallback };
+  }
+
+  /**
+   * Resolve a build's persisted disc uids back into full disc objects.
+   *
+   * Falls back to any disc still embedded in the stored build (pre-migration
+   * data, or a disc no longer in the inventory) so an older save, or one whose
+   * disc was deleted, still renders instead of silently emptying the slot.
+   */
+  private hydrateEquippedDiscs(build: any): boolean {
+    const embedded: { [slot: string]: Disc } = build.equippedDiscs || {};
+    const uids: { [slot: string]: string } = build.equippedDiscUids || {};
+
+    // Pre-migration builds have no uid map - derive it from the embedded discs.
+    const slots = new Set([...Object.keys(uids), ...Object.keys(embedded)]);
+
+    const resolved: { [slot: string]: Disc } = {};
+    let changed = false;
+
+    slots.forEach(slot => {
+      const uid = uids[slot] || embedded[slot]?.uid;
+      const fromInventory = uid ? this.discService.getDiscById(uid) : undefined;
+      const disc = fromInventory || embedded[slot];
+      if (disc) {
+        resolved[slot] = disc;
+        // Identity comparison is enough: DiscService replaces the object on
+        // every edit rather than mutating it in place.
+        if (embedded[slot] !== disc) {
+          changed = true;
+        }
+      }
+    });
+
+    if (Object.keys(resolved).length !== Object.keys(embedded).length) {
+      changed = true;
+    }
+
+    build.equippedDiscs = resolved;
+    build.equippedDiscUids = Object.fromEntries(
+      Object.entries(resolved).map(([slot, disc]) => [slot, disc.uid])
+    );
+
+    return changed;
   }
 
   /**
@@ -303,8 +442,10 @@ export class BuildService {
       agent.specialty,
       agent.element,
       build.level,
-      undefined, // agentScoring
-      undefined, // wengineScoring
+      // Agent passives (DEF Shred, LacerationBonus, ...) feed damage estimation.
+      // Without them the damage component scores off un-buffed numbers.
+      agent.scoring,
+      undefined, // wengineScoring - W-Engine model carries no scoring data yet
       undefined, // upgradePlan
       build.preferredBuildType
     );

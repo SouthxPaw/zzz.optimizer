@@ -2457,6 +2457,21 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // A row with a value but no stat selected would save as { type: '', ... },
+    // which no weight table knows about - it silently scores as a wasted stat.
+    // Catch it here rather than persisting unusable data.
+    const valuedWithoutType = this.discFormData.subStats.filter(
+      (s) => !s.type && s.value !== '' && s.value !== null && s.value !== undefined,
+    );
+    if (valuedWithoutType.length > 0) {
+      alert(
+        `Error: ${valuedWithoutType.length} substat${valuedWithoutType.length > 1 ? 's have' : ' has'} ` +
+        `a value but no stat selected. Pick a stat for each, or clear the value.`,
+      );
+      this.isProcessingDiscAction = false;
+      return;
+    }
+
     try {
       if (this.isEditMode && this.editingDiscUid) {
         // UPDATE MODE: Modify existing disc
@@ -2466,15 +2481,20 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
             type: mainStatType,
             value: mainStatValue,
           },
-          subStats: this.discFormData.subStats.map((s) => {
-            const value =
-              typeof s.value === 'string' ? parseFloat(s.value) || 0 : s.value;
-            return {
-              type: s.type as SubStatType,
-              value: value,
-              rolls: calculateRollCount(s.type, value),
-            };
-          }),
+          // Drop the blank padding rows the form always renders - persisting
+          // a { type: '' } substat corrupts scoring (it matches no weight and
+          // is counted as a wasted stat).
+          subStats: this.discFormData.subStats
+            .filter((s) => !!s.type)
+            .map((s) => {
+              const value =
+                typeof s.value === 'string' ? parseFloat(s.value) || 0 : s.value;
+              return {
+                type: s.type as SubStatType,
+                value: value,
+                rolls: calculateRollCount(s.type, value),
+              };
+            }),
         };
 
         // Update in inventory
@@ -2513,15 +2533,20 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
             type: mainStatType,
             value: mainStatValue,
           },
-          subStats: this.discFormData.subStats.map((s) => {
-            const value =
-              typeof s.value === 'string' ? parseFloat(s.value) || 0 : s.value;
-            return {
-              type: s.type as SubStatType,
-              value: value,
-              rolls: calculateRollCount(s.type, value),
-            };
-          }),
+          // Drop the blank padding rows the form always renders - persisting
+          // a { type: '' } substat corrupts scoring (it matches no weight and
+          // is counted as a wasted stat).
+          subStats: this.discFormData.subStats
+            .filter((s) => !!s.type)
+            .map((s) => {
+              const value =
+                typeof s.value === 'string' ? parseFloat(s.value) || 0 : s.value;
+              return {
+                type: s.type as SubStatType,
+                value: value,
+                rolls: calculateRollCount(s.type, value),
+              };
+            }),
           lock: false,
         };
 
@@ -2678,8 +2703,11 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       agent?.specialty,
       agent?.element,
       60, // Default level 60, can be updated later
-      undefined, // agentScoring - not used here
-      undefined, // wengineScoring - not used here
+      // Agent passives (DEF Shred, LacerationBonus, ...) feed damage estimation.
+      // Passing them through keeps the rating consistent with the stat panel,
+      // which already applies these buffs via StatCalculatorService.
+      agent?.scoring,
+      undefined, // wengineScoring - W-Engine model carries no scoring data yet
       activePlan, // Pass upgrade plan to override default weights and breakpoints
       this.selectedBuild.preferredBuildType,
     );

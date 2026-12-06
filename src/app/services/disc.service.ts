@@ -16,6 +16,7 @@ export class DiscService {
   // OPTIMIZATION: Pre-indexed discs for O(1) lookups
   private discsBySlot = new Map<DiscSlot, Disc[]>();
   private discsBySet = new Map<string, Disc[]>();
+  private discsByUid = new Map<string, Disc>();
   private unequippedDiscs: Disc[] = [];
 
   constructor(
@@ -30,10 +31,15 @@ export class DiscService {
     // Clear existing indexes
     this.discsBySlot.clear();
     this.discsBySet.clear();
+    this.discsByUid.clear();
     this.unequippedDiscs = [];
 
     // Rebuild indexes
     for (const disc of discs) {
+      // Index by uid - builds resolve their equipped discs through this on
+      // every inventory change, so a linear scan per slot adds up.
+      this.discsByUid.set(disc.uid, disc);
+
       // Index by slot
       if (!this.discsBySlot.has(disc.slot)) {
         this.discsBySlot.set(disc.slot, []);
@@ -62,6 +68,32 @@ export class DiscService {
 
     try {
       const discs = await this.db.getAllDiscs();
+
+      // Repair discs saved with typeless substats. The disc form pads to four
+      // rows and older versions persisted those blanks as { type: '' }, which
+      // match no weight table entry and were scored as wasted stats. Rewrite
+      // the affected discs so the fix sticks rather than re-running every load.
+      const repaired = discs.filter((disc) => {
+        if (!Array.isArray(disc.subStats)) return false;
+        const cleaned = disc.subStats.filter((s: any) => !!s?.type);
+        if (cleaned.length === disc.subStats.length) return false;
+        disc.subStats = cleaned;
+        return true;
+      });
+
+      if (repaired.length > 0) {
+        // Persisting the repair is best-effort. The in-memory discs are already
+        // correct, so a write failure must not take the whole load down with it
+        // and leave the user looking at an empty inventory.
+        try {
+          await Promise.all(
+            repaired.map((disc) => this.db.updateDisc(disc.uid, { subStats: disc.subStats }))
+          );
+        } catch (error) {
+          console.error('Failed to persist disc substat repair:', error);
+        }
+      }
+
       this.rebuildIndexes(discs); // OPTIMIZATION: Build indexes
       this.discsSubject.next(discs);
     } catch (error) {
@@ -75,7 +107,7 @@ export class DiscService {
   }
 
   getDiscById(uid: string): Disc | undefined {
-    return this.discsSubject.value.find(d => d.uid === uid);
+    return this.discsByUid.get(uid);
   }
 
   async addDisc(disc: Disc): Promise<void> {
@@ -176,6 +208,9 @@ export class DiscService {
     for (const disc of allDiscs) {
       await this.db.deleteDisc(disc.uid);
     }
+    // Indexes must be cleared too - getDiscById() reads the uid index, so
+    // leaving it populated would keep resolving discs that no longer exist.
+    this.rebuildIndexes([]);
     this.discsSubject.next([]);
   }
 }

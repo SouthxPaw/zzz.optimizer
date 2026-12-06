@@ -304,10 +304,22 @@ export function calculateSheerForce(
  * and is stored per agent as lvl60Stats.lacerationDamage. This constant is only
  * the fallback for an Armorer missing that field.
  *
- * Claret's value is 150%, confirmed post-release. Other Armorers may differ,
- * which is why the real value lives in the agent data rather than here.
+ * Both released Armorers (Claret and Sunbringer) sit at 150%, confirmed
+ * post-release. The real value still lives in the agent data rather than here,
+ * so an Armorer that breaks the pattern needs no code change.
  */
 export const LACERATION_MULTIPLIER = 1.50;
+
+/**
+ * CRIT Rate (as a percentage) at which an Armorer's Laceration modifier
+ * flattens completely.
+ *
+ * The first CRIT check caps at 100% and the excess rolls a second check that
+ * also caps at 100%, so both are saturated at 200% and further CRIT Rate adds
+ * nothing. Unlike the 100% cap other specialties hit, this one is reachable on
+ * a real build, so feedback should warn above it.
+ */
+export const ARMORER_CRIT_RATE_CAP = 200;
 
 /**
  * Calculate the average Laceration modifier for Armorer agents.
