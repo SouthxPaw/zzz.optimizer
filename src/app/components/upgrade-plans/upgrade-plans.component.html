@@ -67,10 +67,10 @@
           </div>
           <div class="plan-card-actions">
             <button class="btn-icon" (click)="confirmDuplicatePlan(plan); $event.stopPropagation()" title="Duplicate" aria-label="Duplicate plan">
-              <lucide-icon [img]="icons.Copy" [size]="16" aria-hidden="true"></lucide-icon>
+              <ng-icon name="phosphorCopyBold" size="16px" aria-hidden="true"></ng-icon>
             </button>
             <button class="btn-icon" (click)="confirmDeletePlan(plan); $event.stopPropagation()" title="Delete" aria-label="Delete plan">
-              <lucide-icon [img]="icons.Trash2" [size]="16" aria-hidden="true"></lucide-icon>
+              <ng-icon name="phosphorTrashBold" size="16px" aria-hidden="true"></ng-icon>
             </button>
           </div>
         </div>
@@ -256,7 +256,7 @@
   <div class="modal-content confirm-dialog" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h2>Duplicate Plan</h2>
-      <button class="close-btn" (click)="cancelDuplicate()"><lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon></button>
+      <button class="close-btn" (click)="cancelDuplicate()"><ng-icon class="icon-x" name="phosphorXBold" aria-hidden="true"></ng-icon></button>
     </div>
     <div class="modal-body">
       <p class="confirm-message">
@@ -275,7 +275,7 @@
   <div class="modal-content confirm-dialog" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h2>Delete Plan</h2>
-      <button class="close-btn" (click)="cancelDelete()"><lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon></button>
+      <button class="close-btn" (click)="cancelDelete()"><ng-icon class="icon-x" name="phosphorXBold" aria-hidden="true"></ng-icon></button>
     </div>
     <div class="modal-body">
       <p class="confirm-message">

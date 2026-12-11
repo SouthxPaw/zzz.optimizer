@@ -1,4 +1,5 @@
-import { LucideAngularModule, ArrowUp, ChevronDown, ChevronRight, GripVertical, X } from 'lucide-angular';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorArrowUpBold, phosphorCaretDownBold, phosphorCaretRightBold, phosphorDotsSixVerticalBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
 import {
   Component,
   OnInit,
@@ -84,7 +85,7 @@ interface MindscapeData {
   standalone: true,
   imports: [
     CommonModule,
-    LucideAngularModule,
+    NgIcon,
     FormsModule,
     ScrollingModule,
     DragDropModule,
@@ -92,13 +93,13 @@ interface MindscapeData {
     UpgradePlansComponent,
     DiscSetPickerComponent,
   ],
+  viewProviders: [provideIcons({ phosphorArrowUpBold, phosphorCaretDownBold, phosphorCaretRightBold, phosphorDotsSixVerticalBold, phosphorXBold })],
   templateUrl: './character-tab.component.html',
   styleUrls: ['./character-tab.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   animations: [fadeIn, scaleIn, fadeInUp, expandCollapse, fadeInFast, slideInRight],
 })
 export class CharacterTabComponent implements OnInit, OnDestroy {
-  protected readonly icons = { ArrowUp, ChevronDown, ChevronRight, GripVertical, X };
   // Expose Object for template use
   Object = Object;
 

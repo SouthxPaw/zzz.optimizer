@@ -1,4 +1,5 @@
-import { LucideAngularModule, Copy, Trash2, X } from 'lucide-angular';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorCopyBold, phosphorTrashBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -15,14 +16,13 @@ import { MAIN_STAT_BY_SLOT } from '../../constants/main-stat-possibilities';
 @Component({
   selector: 'app-upgrade-plans',
   standalone: true,
-  imports: [LucideAngularModule, CommonModule, FormsModule],
+  imports: [NgIcon, CommonModule, FormsModule],
+  viewProviders: [provideIcons({ phosphorCopyBold, phosphorTrashBold, phosphorXBold })],
   templateUrl: './upgrade-plans.component.html',
   styleUrls: ['./upgrade-plans.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class UpgradePlansComponent implements OnInit, OnDestroy {
-  protected readonly icons = { Copy, Trash2, X };
-
   private destroy$ = new Subject<void>();
 
   // Expose Object for template use

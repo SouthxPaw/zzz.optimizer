@@ -16,7 +16,7 @@ import { NotificationService } from '../services/notification.service';
 /**
  * Icons and button styles from the UI cleanup.
  *
- * Text glyphs (×, →, ←) were swapped for Lucide icons. These specs check the
+ * Text glyphs (×, →, ←) were swapped for Phosphor icons. These specs check the
  * icon actually renders as an SVG, the old glyph is gone, and icon-only
  * buttons still have an accessible name now that their text is an image.
  */
@@ -65,7 +65,7 @@ describe('UI icons and button styles', () => {
   /** The button renders an SVG icon and no leftover text glyph. */
   function expectIconOnly(button: Element | null, glyph: string): void {
     expect(button).withContext('button exists').not.toBeNull();
-    expect(button!.querySelector('lucide-icon svg')).withContext('renders an SVG').not.toBeNull();
+    expect(button!.querySelector('ng-icon svg')).withContext('renders an SVG').not.toBeNull();
     expect(button!.textContent ?? '').not.toContain(glyph);
   }
 
@@ -122,7 +122,7 @@ describe('UI icons and button styles', () => {
       fixture.componentInstance.testUpdateNotification();
       const el = render(fixture);
 
-      expect(el.querySelector('.update-icon lucide-icon svg')).not.toBeNull();
+      expect(el.querySelector('.update-icon ng-icon svg')).not.toBeNull();
     });
   });
 

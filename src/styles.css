@@ -104,16 +104,11 @@ body {
   box-shadow: 0 0 10px rgba(244, 185, 66, 0.8);
 }
 
-/* Close/delete X icons (Lucide). Sized in em so each button's existing
-   font-size still controls how large the icon is. */
-lucide-icon.icon-x {
-  display: inline-flex;
+/* Close/delete X icons. Sized in em so each button's existing font-size
+   still controls how large the icon is. */
+ng-icon.icon-x {
+  --ng-icon__size: 0.7em;
   vertical-align: middle;
-}
-
-svg.icon-x {
-  width: 0.75em;
-  height: 0.75em;
 }
 
 /* Custom Animations */

@@ -65,7 +65,7 @@
   padding: 8px;
 }
 
-.update-icon lucide-icon {
+.update-icon ng-icon {
   display: flex;
 }
 
@@ -125,10 +125,14 @@
     left: 10px;
   }
 
+  /* Phones: icon and text on one row, the button full width underneath */
   .update-content {
     min-width: unset;
     max-width: unset;
     width: 100%;
+    flex-wrap: wrap;
+    gap: 12px 14px;
+    padding: 14px 16px;
   }
 
   .update-text strong {
@@ -140,8 +144,9 @@
   }
 
   .update-button {
-    font-size: 12px;
-    padding: 8px 16px;
+    width: 100%;
+    font-size: 13px;
+    padding: 10px 16px;
   }
 }
 
