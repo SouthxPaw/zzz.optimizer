@@ -30,7 +30,7 @@ export class SkillParserService {
 
   /**
    * Load and parse skill multipliers for all agents
-   * NOTE: Currently disabled as character skill files (assets/data/character/*.json) don't exist
+   * Currently disabled as character skill files (assets/data/character/*.json) don't exist
    * The app uses default multipliers instead (see getAgentMultiplier() below)
    */
   async loadSkillMultipliers(agentIds: string[]): Promise<void> {

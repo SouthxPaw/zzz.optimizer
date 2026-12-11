@@ -50,7 +50,7 @@ export const EXTERNAL_STAT_WEIGHTS = {
  */
 export const BUILD_SCORE_WEIGHTS = {
   BREAKPOINT: 0.05,      // 5% - Meeting stat breakpoints with progressive scoring
-  DISC_QUALITY: 0.75,    // 75% - Average disc rating quality (MOST IMPORTANT - increased from 60%)
+  DISC_QUALITY: 0.75,    // 75% - average disc quality, the biggest factor (was 60%)
   STAT_EFFICIENCY: 0.15, // 15% - Stat allocation efficiency (reduced from 30%)
   DAMAGE_OUTPUT: 0.05,   // 5% - Damage calculation with agent/W-Engine scoring modifiers
 };

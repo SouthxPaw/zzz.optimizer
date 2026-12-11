@@ -1,6 +1,6 @@
 {
   "name": "zzz.optimizer",
-  "version": "7.1.19",
+  "version": "7.1.21",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -30,6 +30,8 @@
     "@angular/platform-browser-dynamic": "^19.2.0",
     "@angular/router": "^19.2.0",
     "@angular/service-worker": "^19.2.0",
+    "@ng-icons/core": "~31.4.0",
+    "@ng-icons/phosphor-icons": "~31.4.0",
     "canvas-confetti": "^1.9.4",
     "dexie": "^4.2.1",
     "rxjs": "~7.8.0",

@@ -1,3 +1,5 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorCopyBold, phosphorTrashBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +16,8 @@ import { MAIN_STAT_BY_SLOT } from '../../constants/main-stat-possibilities';
 @Component({
   selector: 'app-upgrade-plans',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [NgIcon, CommonModule, FormsModule],
+  viewProviders: [provideIcons({ phosphorCopyBold, phosphorTrashBold, phosphorXBold })],
   templateUrl: './upgrade-plans.component.html',
   styleUrls: ['./upgrade-plans.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -118,9 +121,7 @@ export class UpgradePlansComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // ============================================================================
-  // PLAN CRUD OPERATIONS
-  // ============================================================================
+  // Plan CRUD operations
 
   createNewPlan() {
     if (!this.newPlanName.trim() || !this.newPlanAgentId) {
@@ -219,9 +220,7 @@ export class UpgradePlansComponent implements OnInit, OnDestroy {
     this.planToDuplicate = null;
   }
 
-  // ============================================================================
-  // MAIN STAT PREFERENCES
-  // ============================================================================
+  // Main stat preferences
 
   getMainStatPreference(slot: string, stat: string): 'Acceptable' | 'Not Acceptable' {
     if (!this.selectedPlan) return 'Acceptable';
@@ -242,9 +241,7 @@ export class UpgradePlansComponent implements OnInit, OnDestroy {
       current === 'Acceptable' ? 'Not Acceptable' : 'Acceptable';
   }
 
-  // ============================================================================
-  // SUBSTAT PRIORITIES
-  // ============================================================================
+  // Substat priorities
 
   getSubstatPriority(slot: string, stat: string): string {
     if (!this.selectedPlan) return 'Ignore';
@@ -261,9 +258,7 @@ export class UpgradePlansComponent implements OnInit, OnDestroy {
     this.selectedPlan.substatPriorities[slot][stat] = priority as any;
   }
 
-  // ============================================================================
-  // CUSTOM BREAKPOINTS
-  // ============================================================================
+  // Custom breakpoints
 
   getBreakpoint(statKey: string, field: 'min' | 'optimal'): number {
     if (!this.selectedPlan) return 0;
@@ -291,9 +286,7 @@ export class UpgradePlansComponent implements OnInit, OnDestroy {
     this.selectedPlan.customBreakpoints[statKey] = { min: 0, optimal: 0 };
   }
 
-  // ============================================================================
-  // DISC SET PREFERENCES
-  // ============================================================================
+  // Disc set preferences
 
   toggleDiscSetType(type: '4pc+2pc' | '2pc+2pc+2pc') {
     if (!this.selectedPlan) return;
@@ -316,9 +309,7 @@ export class UpgradePlansComponent implements OnInit, OnDestroy {
     return this.selectedPlan.setPreferences.preferredSets.includes(setName);
   }
 
-  // ============================================================================
-  // EXPORT/IMPORT
-  // ============================================================================
+  // Export/import
 
   exportPlans() {
     const json = this.upgradePlanService.exportPlans();
@@ -356,9 +347,7 @@ export class UpgradePlansComponent implements OnInit, OnDestroy {
     reader.readAsText(file);
   }
 
-  // ============================================================================
-  // HELPER METHODS
-  // ============================================================================
+  // Helper methods
 
   getAgentName(agentId: string): string {
     const agent = this.referenceAgents.find(a => a.id === agentId);

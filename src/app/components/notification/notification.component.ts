@@ -1,3 +1,5 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorXBold } from '@ng-icons/phosphor-icons/bold';
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject } from 'rxjs';
@@ -7,7 +9,8 @@ import { slideInRight } from '../../animations/route-animations';
 
 @Component({
   selector: 'app-notification',
-  imports: [CommonModule],
+  imports: [NgIcon, CommonModule],
+  viewProviders: [provideIcons({ phosphorXBold })],
   templateUrl: './notification.component.html',
   styleUrl: './notification.component.css',
   standalone: true,

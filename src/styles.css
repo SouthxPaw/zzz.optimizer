@@ -104,25 +104,14 @@ body {
   box-shadow: 0 0 10px rgba(244, 185, 66, 0.8);
 }
 
+/* Close/delete X icons. Sized in em so each button's existing font-size
+   still controls how large the icon is. */
+ng-icon.icon-x {
+  --ng-icon__size: 0.7em;
+  vertical-align: middle;
+}
+
 /* Custom Animations */
-@keyframes neon-pulse {
-  0%, 100% {
-    box-shadow: 0 0 5px rgba(244, 185, 66, 0.5), 0 0 10px rgba(244, 185, 66, 0.3), 0 0 15px rgba(244, 185, 66, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 10px rgba(244, 185, 66, 0.8), 0 0 20px rgba(244, 185, 66, 0.5), 0 0 30px rgba(244, 185, 66, 0.3);
-  }
-}
-
-@keyframes neon-pulse-cyan {
-  0%, 100% {
-    box-shadow: 0 0 5px rgba(0, 217, 255, 0.5), 0 0 10px rgba(0, 217, 255, 0.3), 0 0 15px rgba(0, 217, 255, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 10px rgba(0, 217, 255, 0.8), 0 0 20px rgba(0, 217, 255, 0.5), 0 0 30px rgba(0, 217, 255, 0.3);
-  }
-}
-
 @keyframes float {
   0%, 100% {
     transform: translateY(0px);
@@ -156,38 +145,7 @@ body {
   }
 }
 
-@keyframes corner-pulse {
-  0%, 100% {
-    opacity: 0.6;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.05);
-  }
-}
-
 /* Utility animations */
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-.animate-neon-pulse {
-  animation: neon-pulse 2s ease-in-out infinite;
-}
-
-.animate-neon-pulse-cyan {
-  animation: neon-pulse-cyan 2s ease-in-out infinite;
-}
-
 .animate-fade-in-up {
   animation: fadeInUp 0.5s ease-out;
-}
-
-.animate-corner-pulse {
-  animation: corner-pulse 2s ease-in-out infinite;
 }

@@ -29,7 +29,6 @@ interface MindscapeData {
   providedIn: 'root'
 })
 export class StatCalculatorService {
-  // OPTIMIZATION 4: Increased cache size for better performance
   private statCache = new Map<string, BaseStats>();
   private readonly CACHE_SIZE_LIMIT = 10000; // Up from 1000 for 20-30% speedup
 
@@ -37,7 +36,7 @@ export class StatCalculatorService {
   private mindscapeData: MindscapeData | null = null;
   private mindscapeDataPromise: Promise<void> | null = null;
 
-  // OPTIMIZATION: Use shared disc set data service
+  // Disc set data comes from the shared DiscSetDataService
   constructor(
     private discSetDataService: DiscSetDataService,
     private http: HttpClient
@@ -223,7 +222,7 @@ export class StatCalculatorService {
     }
 
     // Re-apply percentage formula after passive bonuses and refinement bonuses
-    // This ensures passive flatImpact bonuses are included in the final Impact calculation
+    // so passive flatImpact bonuses make it into the final Impact
     if ((includePassiveBonuses && agent.scoring?.buffs) || (wEngine && includeWEngineBonuses && wEngine.specialty === agent.specialty && wEngine.effect.properties)) {
       this.applyPercentageFormula(stats, agent, wEngine, enabledDiscsOnly);
     }
@@ -235,7 +234,7 @@ export class StatCalculatorService {
     // Calculate Sheer Force for Rupture agents using IN-GAME SCREEN values
     // Formula: floor(in_game_ATK × 0.3) + floor(in_game_HP × 0.1) + Flat bonuses
     // Use the saved values that match the in-game character screen (base + W-Engine + discs + sets)
-    // This ensures Sheer Force matches in-game regardless of mindscape/passive/refinement toggles
+    // so Sheer Force matches in-game whatever the mindscape/passive/refinement toggles say
     const roundedInGameATK = Math.round(inGameScreenATK);
     const roundedInGameHP = Math.round(inGameScreenHP);
     const sheerForceFromATK = Math.floor(roundedInGameATK * 0.3);
@@ -301,7 +300,7 @@ export class StatCalculatorService {
   }
 
   private addToCache(key: string, stats: BaseStats): void {
-    // OPTIMIZATION 4: Better LRU eviction - delete oldest 10% when limit reached
+    // At the limit, evict the oldest 10%
     if (this.statCache.size >= this.CACHE_SIZE_LIMIT) {
       const deleteCount = Math.floor(this.CACHE_SIZE_LIMIT * 0.1);
       const keysToDelete = Array.from(this.statCache.keys()).slice(0, deleteCount);
@@ -776,7 +775,7 @@ export class StatCalculatorService {
           case 'PEN':
             stats.pen += subStat.value;
             break;
-          // Note: Impact and Energy_Regen cannot be disc substats, only main stats (Drive 6)
+          // Impact and Energy_Regen cannot be disc substats, only main stats (Drive 6)
         }
       });
     });
@@ -937,7 +936,7 @@ export class StatCalculatorService {
 
   /**
    * Apply conditional 4pc bonuses AFTER final stats are calculated
-   * This ensures conditionals check final stat values (with percentage bonuses applied)
+   * so conditionals see final stat values, with percentage bonuses applied.
    */
   private applyConditional4pcBonuses(
     stats: BaseStats,

@@ -24,12 +24,12 @@ interface ShareCustomization {
 /**
  * Database Service
  *
- * IMPORTANT DATA ARCHITECTURE:
+ * What lives where:
  * - agents/wEngines tables = REFERENCE DATA (game database, loaded once from assets)
  * - discs table = USER DATA (user's disc inventory)
  * - builds table = USER DATA (user's character builds)
  *
- * Reference data is loaded from assets/data/*.json and should NOT be modified by users.
+ * Reference data is loaded from assets/data/*.json and users never modify it.
  * User data is created/modified by users and stored separately.
  */
 @Injectable({

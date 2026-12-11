@@ -1,3 +1,5 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorArrowsClockwiseBold } from '@ng-icons/phosphor-icons/bold';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject } from 'rxjs';
@@ -7,7 +9,8 @@ import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-update-notification',
-  imports: [CommonModule],
+  imports: [NgIcon, CommonModule],
+  viewProviders: [provideIcons({ phosphorArrowsClockwiseBold })],
   templateUrl: './update-notification.component.html',
   styleUrl: './update-notification.component.css'
 })

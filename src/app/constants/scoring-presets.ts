@@ -37,7 +37,7 @@ export const SCORING_PRESETS: Record<Specialty, ScoringAlgorithm> = {
   Stun: {
     name: 'Stun Build',
     weights: {
-      // Note: Impact and Energy_Regen removed - they are main stats only, not substats
+      // Impact and Energy_Regen removed - they are main stats only, not substats
       CRIT_Rate: 1.0,
       CRIT_DMG: 1.0,
       'ATK%': 1.0,
@@ -52,7 +52,7 @@ export const SCORING_PRESETS: Record<Specialty, ScoringAlgorithm> = {
   Support: {
     name: 'Support Build',
     weights: {
-      // Note: Energy_Regen removed - it is a main stat only, not a substat
+      // Energy_Regen removed - it is a main stat only, not a substat
       'PEN': 1.0,
       'HP%': 0.5,
       'DEF%': 0.5,
@@ -71,7 +71,7 @@ export const SCORING_PRESETS: Record<Specialty, ScoringAlgorithm> = {
       'HP%': 1.5,
       DEF: 0.5,
       HP: 0.5,
-      // Note: Energy_Regen removed - it is a main stat only, not a substat
+      // Energy_Regen removed - it is a main stat only, not a substat
     },
     mainStatPreferences: {
       Drive4: ['CRIT_Rate', 'CRIT_DMG', 'Anomaly_Proficiency', 'ATK%'],
@@ -93,16 +93,18 @@ export const SCORING_PRESETS: Record<Specialty, ScoringAlgorithm> = {
       Drive6: ['HP%']
     },
   },
-  // PROVISIONAL: Armorer is a new specialty introduced with Claret.
-  //
   // Armorer agents deal Sharp DMG, which uses DEF as the damage multiplier instead
   // of ATK - so ATK is a dead stat and is weighted 0. Sharp DMG also ignores CRIT DMG
   // Bonus, using a fixed Laceration multiplier on CRIT instead. CRIT DMG therefore
-  // only matters as a feeder for Claret's core passive (0.35% CRIT Rate per 1% initial
-  // CRIT DMG), which is why it sits below DEF% rather than at the top.
+  // only matters as a feeder for the Armorer core passive (0.35% CRIT Rate per 1%
+  // initial CRIT DMG), which is why it sits below DEF% rather than at the top.
   //
   // Priority follows published guidance: CRIT Rate > DEF% > CRIT DMG > PEN > DEF.
-  // Revisit once Armorer kits beyond Claret are known.
+  //
+  // Confirmed across both released Armorers (Claret and Sunbringer), which share
+  // an identical stat line - 150% Laceration DMG, 1.5 Sharpness, and the same
+  // base HP/ATK/DEF/CRIT - and differ only in element. The shared profile below
+  // holds for both; revisit only if a future Armorer breaks that pattern.
   Armorer: {
     name: 'Armorer Build',
     weights: {

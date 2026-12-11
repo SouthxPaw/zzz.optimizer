@@ -12,8 +12,22 @@ import { Disc, MainStatType, SubStatType } from '../models/disc.model';
 export function getDiscValidationErrors(disc: Disc): string[] {
   const errors: string[] = [];
 
-  // Check for duplicate substats
-  const substatTypes = disc.subStats.map(s => s.type);
+  // Check for substats saved without a stat type. The disc form pads to four
+  // rows, so a value typed into a row whose stat was never picked persists as
+  // { type: '' }. That matches no weight table entry and is silently scored as
+  // a wasted stat, dragging the rating down for gear that is actually fine.
+  // Surfacing it as a validation error keeps it visible no matter which path
+  // produced the disc (manual entry, import, Enka sync).
+  const typelessSubstats = disc.subStats.filter(s => !s.type);
+  if (typelessSubstats.length > 0) {
+    errors.push(
+      `${typelessSubstats.length} substat${typelessSubstats.length > 1 ? 's have' : ' has'} no stat type selected`
+    );
+  }
+
+  // Check for duplicate substats. Typeless rows are excluded: they are already
+  // reported above, and several of them would otherwise read as "duplicates".
+  const substatTypes = disc.subStats.filter(s => !!s.type).map(s => s.type);
   const seenTypes = new Set<SubStatType>();
   const duplicates = new Set<SubStatType>();
 

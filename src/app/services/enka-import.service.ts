@@ -316,21 +316,22 @@ export class EnkaImportService {
    * Generate a summary of import changes
    */
   generateImportSummary(comparison: ImportComparison): string {
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
     const parts: string[] = [];
 
     if (comparison.newBuilds.length > 0) {
-      parts.push(`${comparison.newBuilds.length} new agent(s)`);
+      parts.push(plural(comparison.newBuilds.length, 'new agent'));
     }
 
     if (comparison.updatedBuilds.length > 0) {
-      parts.push(`${comparison.updatedBuilds.length} updated build(s)`);
+      parts.push(plural(comparison.updatedBuilds.length, 'updated build'));
     }
 
     if (comparison.unchangedBuilds.length > 0) {
       parts.push(`${comparison.unchangedBuilds.length} unchanged`);
     }
 
-    parts.push(`${comparison.newDiscs.length} disc(s)`);
+    parts.push(plural(comparison.newDiscs.length, 'disc'));
 
     return parts.join(', ');
   }

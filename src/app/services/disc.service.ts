@@ -13,9 +13,10 @@ export class DiscService {
   private discsSubject = new BehaviorSubject<Disc[]>([]);
   public discs$: Observable<Disc[]> = this.discsSubject.asObservable();
 
-  // OPTIMIZATION: Pre-indexed discs for O(1) lookups
+  // Indexes so lookups are O(1)
   private discsBySlot = new Map<DiscSlot, Disc[]>();
   private discsBySet = new Map<string, Disc[]>();
+  private discsByUid = new Map<string, Disc>();
   private unequippedDiscs: Disc[] = [];
 
   constructor(
@@ -25,15 +26,20 @@ export class DiscService {
     this.loadDiscsFromDb();
   }
 
-  // OPTIMIZATION: Rebuild indexes when discs change
+  // Rebuild indexes when discs change
   private rebuildIndexes(discs: Disc[]): void {
     // Clear existing indexes
     this.discsBySlot.clear();
     this.discsBySet.clear();
+    this.discsByUid.clear();
     this.unequippedDiscs = [];
 
     // Rebuild indexes
     for (const disc of discs) {
+      // Index by uid - builds resolve their equipped discs through this on
+      // every inventory change, so a linear scan per slot adds up.
+      this.discsByUid.set(disc.uid, disc);
+
       // Index by slot
       if (!this.discsBySlot.has(disc.slot)) {
         this.discsBySlot.set(disc.slot, []);
@@ -62,7 +68,33 @@ export class DiscService {
 
     try {
       const discs = await this.db.getAllDiscs();
-      this.rebuildIndexes(discs); // OPTIMIZATION: Build indexes
+
+      // Repair discs saved with typeless substats. The disc form pads to four
+      // rows and older versions persisted those blanks as { type: '' }, which
+      // match no weight table entry and were scored as wasted stats. Rewrite
+      // the affected discs so the fix sticks rather than re-running every load.
+      const repaired = discs.filter((disc) => {
+        if (!Array.isArray(disc.subStats)) return false;
+        const cleaned = disc.subStats.filter((s: any) => !!s?.type);
+        if (cleaned.length === disc.subStats.length) return false;
+        disc.subStats = cleaned;
+        return true;
+      });
+
+      if (repaired.length > 0) {
+        // Persisting the repair is best-effort. The in-memory discs are already
+        // correct, so a write failure must not take the whole load down with it
+        // and leave the user looking at an empty inventory.
+        try {
+          await Promise.all(
+            repaired.map((disc) => this.db.updateDisc(disc.uid, { subStats: disc.subStats }))
+          );
+        } catch (error) {
+          console.error('Failed to persist disc substat repair:', error);
+        }
+      }
+
+      this.rebuildIndexes(discs);
       this.discsSubject.next(discs);
     } catch (error) {
       console.error('Error loading discs from IndexedDB:', error);
@@ -75,14 +107,14 @@ export class DiscService {
   }
 
   getDiscById(uid: string): Disc | undefined {
-    return this.discsSubject.value.find(d => d.uid === uid);
+    return this.discsByUid.get(uid);
   }
 
   async addDisc(disc: Disc): Promise<void> {
     await this.db.addDisc(disc);
     const current = this.discsSubject.value;
     const updated = [...current, disc];
-    this.rebuildIndexes(updated); // OPTIMIZATION: Rebuild indexes
+    this.rebuildIndexes(updated);
     this.discsSubject.next(updated);
   }
 
@@ -92,7 +124,7 @@ export class DiscService {
     if (index !== -1) {
       await this.db.updateDisc(uid, updates);
       current[index] = { ...current[index], ...updates };
-      this.rebuildIndexes(current); // OPTIMIZATION: Rebuild indexes
+      this.rebuildIndexes(current);
       this.discsSubject.next([...current]);
     }
   }
@@ -100,27 +132,27 @@ export class DiscService {
   async deleteDisc(uid: string): Promise<void> {
     await this.db.deleteDisc(uid);
     const current = this.discsSubject.value.filter(d => d.uid !== uid);
-    this.rebuildIndexes(current); // OPTIMIZATION: Rebuild indexes
+    this.rebuildIndexes(current);
     this.discsSubject.next(current);
   }
 
-  // OPTIMIZATION: Use indexed lookup (O(1) instead of O(n))
+  // Indexed lookup, O(1)
   getDiscsBySlot(slot: DiscSlot): Disc[] {
     return this.discsBySlot.get(slot) || [];
   }
 
-  // OPTIMIZATION: Use indexed lookup (O(1) instead of O(n))
+  // Indexed lookup, O(1)
   getDiscsBySet(setName: string): Disc[] {
     return this.discsBySet.get(setName) || [];
   }
 
-  // OPTIMIZATION: Use pre-filtered unequipped list
+  // Uses the pre-filtered unequipped list
   getUnequippedDiscs(): Disc[] {
     return this.unequippedDiscs;
   }
 
   /**
-   * OPTIMIZATION 7: Get unequipped discs above a minimum level for optimization
+   * Unequipped discs above a minimum level.
    * Reduces search space by filtering out low-level discs
    */
   getUnequippedDiscsForOptimization(minLevel: number = 0): Disc[] {
@@ -158,7 +190,7 @@ export class DiscService {
   async importDiscs(discs: Disc[]): Promise<void> {
     await this.db.bulkAddDiscs(discs);
     const updated = [...this.discsSubject.value, ...discs];
-    this.rebuildIndexes(updated); // OPTIMIZATION: Rebuild indexes
+    this.rebuildIndexes(updated);
     this.discsSubject.next(updated);
   }
 
@@ -176,6 +208,9 @@ export class DiscService {
     for (const disc of allDiscs) {
       await this.db.deleteDisc(disc.uid);
     }
+    // Indexes must be cleared too - getDiscById() reads the uid index, so
+    // leaving it populated would keep resolving discs that no longer exist.
+    this.rebuildIndexes([]);
     this.discsSubject.next([]);
   }
 }

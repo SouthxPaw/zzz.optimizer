@@ -1,3 +1,5 @@
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { phosphorArrowUpBold, phosphorCaretDownBold, phosphorCaretRightBold, phosphorDotsSixVerticalBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
 import {
   Component,
   OnInit,
@@ -83,6 +85,7 @@ interface MindscapeData {
   standalone: true,
   imports: [
     CommonModule,
+    NgIcon,
     FormsModule,
     ScrollingModule,
     DragDropModule,
@@ -90,6 +93,7 @@ interface MindscapeData {
     UpgradePlansComponent,
     DiscSetPickerComponent,
   ],
+  viewProviders: [provideIcons({ phosphorArrowUpBold, phosphorCaretDownBold, phosphorCaretRightBold, phosphorDotsSixVerticalBold, phosphorXBold })],
   templateUrl: './character-tab.component.html',
   styleUrls: ['./character-tab.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -228,12 +232,12 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
   cachedFilteredDiscSets: DiscSet[] = [];
   cachedFilteredDiscs: Disc[] = [];
 
-  // OPTIMIZATION: Memoization caches for score calculations
+  // Memoised score calculations
   private discScoreCache = new Map<string, { score: number; rating: DiscRating }>();
   private buildScoreCache = new Map<string, { score: number; rating: BuildRating }>();
   private loadoutSetCountCache = new Map<string, string>();
 
-  // OPTIMIZATION: Cached results for expensive template functions
+  // Cached results for the expensive template functions
   private cachedSubstatBreakdown: ReturnType<typeof this.computeSubstatBreakdown> | null = null;
   private cachedMindscapeBonuses: ReturnType<typeof this.computeMindscapeBonuses> | null = null;
   private cachedPassiveBonuses: ReturnType<typeof this.computePassiveBonuses> | null = null;
@@ -274,6 +278,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     cancelText: string;
     onConfirm: () => void;
     onCancel?: () => void;
+    danger?: boolean;
   } = {
     title: '',
     message: '',
@@ -754,7 +759,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       await this.buildService.updateBuild(this.selectedBuild.id, {
         includeWEngineBonuses: this.includeWEngineBonuses,
       });
-      this.clearScoreCaches(); // OPTIMIZATION: Clear caches when stats change
+      this.clearScoreCaches();
     }
   }
 
@@ -764,7 +769,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       await this.buildService.updateBuild(this.selectedBuild.id, {
         includeMindscapeBonuses: this.includeMindscapeBonuses,
       });
-      this.clearScoreCaches(); // OPTIMIZATION: Clear caches when stats change
+      this.clearScoreCaches();
     }
   }
 
@@ -774,7 +779,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       await this.buildService.updateBuild(this.selectedBuild.id, {
         includePassiveBonuses: this.includePassiveBonuses,
       });
-      this.clearScoreCaches(); // OPTIMIZATION: Clear caches when stats change
+      this.clearScoreCaches();
     }
   }
 
@@ -784,7 +789,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       await this.buildService.updateBuild(this.selectedBuild.id, {
         includeSetBonuses: this.includeSetBonuses,
       });
-      this.clearScoreCaches(); // OPTIMIZATION: Clear caches when stats change
+      this.clearScoreCaches();
     }
   }
 
@@ -856,7 +861,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     await this.buildService.updateBuild(this.selectedBuild.id, {
       enabledDiscs: updatedEnabledDiscs,
     });
-    this.clearScoreCaches(); // OPTIMIZATION: Clear caches when disc is toggled
+    this.clearScoreCaches();
   }
 
   async equipWEngine(wEngine: WEngine | undefined) {
@@ -1148,7 +1153,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     return agent.specialty === this.selectedBuild!.equippedWEngine!.specialty;
   }
 
-  // OPTIMIZATION: Key that changes whenever build state changes — used to invalidate all build-dependent caches
+  // Changes whenever the build does; every build-dependent cache keys off it
   private getBuildStateKey(): string {
     if (!this.selectedBuild) return '';
     const discUids = Object.entries(this.selectedBuild.equippedDiscs || {})
@@ -1361,8 +1366,8 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     const stats = this.selectedBuild.calculatedStats;
 
     // Calculate stats WITHOUT passive bonuses AND without W-Engine refinement bonuses for display purposes
-    // This ensures the passive bonus display matches what the stat calculator actually uses
-    // (The stat calculator uses pre-refinement stats for passive conversions)
+    // so the passive bonus display matches the stat calculator, which uses
+    // pre-refinement stats for passive conversions
     const statsWithoutPassives = this.statCalculator.calculateFinalStats(
       agent,
       60,
@@ -1853,7 +1858,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  // OPTIMIZATION: Clear score caches when build changes
+  // Clear score caches when the build changes
   private clearScoreCaches(): void {
     this.discScoreCache.clear();
     this.buildScoreCache.clear();
@@ -1862,7 +1867,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     this.invalidateBuildCaches();
   }
 
-  // OPTIMIZATION: Invalidate cached template function results
+  // Drop cached template function results
   private invalidateBuildCaches(): void {
     this.cachedSubstatBreakdown = null;
     this.cachedMindscapeBonuses = null;
@@ -1884,7 +1889,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
 
     try {
       await this.buildService.unequipDisc(this.selectedBuild.id, slot);
-      this.clearScoreCaches(); // OPTIMIZATION: Invalidate caches
+      this.clearScoreCaches();
     } catch (error) {
       console.error('Error unequipping disc:', error);
     }
@@ -1990,7 +1995,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     // Pre-compute lowercase search term outside the loop
     const searchLower = this.debouncedDiscSearch?.toLowerCase();
 
-    // OPTIMIZATION: Use DiscService indexed lookups to reduce search space
+    // DiscService's indexes keep this search small
     let sourceDiscs: Disc[];
 
     // Start with the smallest possible set for maximum performance
@@ -2050,7 +2055,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
 
     try {
       await this.buildService.equipDisc(this.selectedBuild.id, disc);
-      this.clearScoreCaches(); // OPTIMIZATION: Invalidate caches
+      this.clearScoreCaches();
       this.closeDiscPicker();
     } catch (error) {
       console.error('Error equipping disc:', error);
@@ -2408,7 +2413,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
   openDiscPickerWithoutClosingForm() {
     this.showDiscForm = false;
     this.showDiscPicker = true;
-    // NOTE: We don't clear discFormData here - it gets preserved
+    // We don't clear discFormData here - it gets preserved
     // When selectDiscSet() is called, it will check if form has data and preserve it
   }
 
@@ -2457,6 +2462,21 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // A row with a value but no stat selected would save as { type: '', ... },
+    // which no weight table knows about - it silently scores as a wasted stat.
+    // Catch it here rather than persisting unusable data.
+    const valuedWithoutType = this.discFormData.subStats.filter(
+      (s) => !s.type && s.value !== '' && s.value !== null && s.value !== undefined,
+    );
+    if (valuedWithoutType.length > 0) {
+      alert(
+        `Error: ${valuedWithoutType.length} substat${valuedWithoutType.length > 1 ? 's have' : ' has'} ` +
+        `a value but no stat selected. Pick a stat for each, or clear the value.`,
+      );
+      this.isProcessingDiscAction = false;
+      return;
+    }
+
     try {
       if (this.isEditMode && this.editingDiscUid) {
         // UPDATE MODE: Modify existing disc
@@ -2466,15 +2486,20 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
             type: mainStatType,
             value: mainStatValue,
           },
-          subStats: this.discFormData.subStats.map((s) => {
-            const value =
-              typeof s.value === 'string' ? parseFloat(s.value) || 0 : s.value;
-            return {
-              type: s.type as SubStatType,
-              value: value,
-              rolls: calculateRollCount(s.type, value),
-            };
-          }),
+          // Drop the blank padding rows the form always renders - persisting
+          // a { type: '' } substat corrupts scoring (it matches no weight and
+          // is counted as a wasted stat).
+          subStats: this.discFormData.subStats
+            .filter((s) => !!s.type)
+            .map((s) => {
+              const value =
+                typeof s.value === 'string' ? parseFloat(s.value) || 0 : s.value;
+              return {
+                type: s.type as SubStatType,
+                value: value,
+                rolls: calculateRollCount(s.type, value),
+              };
+            }),
         };
 
         // Update in inventory
@@ -2499,7 +2524,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
           }
         }
 
-        // OPTIMIZATION: Clear caches after updating disc stats
+        // Disc stats changed, so cached scores are stale
         this.clearScoreCaches();
       } else {
         // CREATE MODE: Create new disc
@@ -2513,15 +2538,20 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
             type: mainStatType,
             value: mainStatValue,
           },
-          subStats: this.discFormData.subStats.map((s) => {
-            const value =
-              typeof s.value === 'string' ? parseFloat(s.value) || 0 : s.value;
-            return {
-              type: s.type as SubStatType,
-              value: value,
-              rolls: calculateRollCount(s.type, value),
-            };
-          }),
+          // Drop the blank padding rows the form always renders - persisting
+          // a { type: '' } substat corrupts scoring (it matches no weight and
+          // is counted as a wasted stat).
+          subStats: this.discFormData.subStats
+            .filter((s) => !!s.type)
+            .map((s) => {
+              const value =
+                typeof s.value === 'string' ? parseFloat(s.value) || 0 : s.value;
+              return {
+                type: s.type as SubStatType,
+                value: value,
+                rolls: calculateRollCount(s.type, value),
+              };
+            }),
           lock: false,
         };
 
@@ -2538,7 +2568,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
           await this.buildService.equipDisc(this.selectedBuild.id, newDisc);
         }
 
-        // OPTIMIZATION: Clear caches after creating new disc
+        // New disc, so cached scores are stale
         this.clearScoreCaches();
       }
 
@@ -2603,7 +2633,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
           )
         : undefined;
 
-    // OPTIMIZATION: Cache key for memoization
+    // Memo key
     const cacheKey = `${disc.uid}-${this.selectedBuild.agentId}-${detectedBuildType || 'default'}-${activePlan?.id || 'none'}`;
 
     // Check cache first
@@ -2657,7 +2687,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
         )
       : undefined;
 
-    // OPTIMIZATION: Cache key based on build state
+    // Memo key from the build state
     const discUids = equippedDiscsArray.map(d => d.uid).sort().join('|');
     const cacheKey = `${this.selectedBuild.id}-${discUids}-${this.selectedBuild.equippedWEngine || 'none'}-${this.selectedBuild.wEngineRefinement || 1}-${this.selectedBuild.mindscapeLevel || 0}-${activePlan?.id || 'none'}`;
 
@@ -2678,8 +2708,11 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       agent?.specialty,
       agent?.element,
       60, // Default level 60, can be updated later
-      undefined, // agentScoring - not used here
-      undefined, // wengineScoring - not used here
+      // Agent passives (DEF Shred, LacerationBonus, ...) feed damage estimation.
+      // Passing them through keeps the rating consistent with the stat panel,
+      // which already applies these buffs via StatCalculatorService.
+      agent?.scoring,
+      undefined, // wengineScoring - W-Engine model carries no scoring data yet
       activePlan, // Pass upgrade plan to override default weights and breakpoints
       this.selectedBuild.preferredBuildType,
     );
@@ -2830,12 +2863,6 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  /**
-   * Get available substat types for a specific substat dropdown index
-   * Filters out:
-   * 1. The main stat (if it matches exactly)
-   * 2. Substats already selected in other dropdown positions
-   */
   /**
    * Substat option lists for the disc form, cached by the state they depend on.
    *
@@ -3056,7 +3083,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     }
 
     // Preload static W-Engine icons only
-    // Note: MP4 videos are NOT preloaded because:
+    // MP4 videos are NOT preloaded because:
     // 1. Image preloader doesn't support video formats (causes console warnings)
     // 2. Videos use lazy loading which is more efficient
     // 3. Videos load on-demand when displayed
@@ -3130,6 +3157,8 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     // Optional: callers awaiting a decision need to hear about dismissal too,
     // otherwise cancelling (or pressing Esc) leaves them waiting forever.
     onCancel?: () => void,
+    // Red confirm button for destructive actions; pass false for routine ones.
+    danger = true,
   ) {
     this.confirmDialogData = {
       title,
@@ -3138,6 +3167,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       cancelText,
       onConfirm,
       onCancel,
+      danger,
     };
     this.showConfirmDialog = true;
     this.cdr.markForCheck();
@@ -3294,9 +3324,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     return option.value;
   }
 
-  // =====================================
   // Share Build as Image
-  // =====================================
 
   /**
    * Resolve the canvas share service on first use.
@@ -3905,9 +3933,7 @@ async generateShareImage() {
     }
   }
 
-  // =====================================
   // Enka Network UID Import
-  // =====================================
 
   loadUidHistory() {
     try {
@@ -4030,6 +4056,8 @@ async generateShareImage() {
           },
           'Import',
           'Cancel',
+          undefined,
+          false,
         );
       } else {
         await this.handleUnknownAgents(enkaResult);
@@ -4088,7 +4116,7 @@ async generateShareImage() {
         : '';
 
       return (
-        'All showcased builds are already up to date!' +
+        'All showcased builds are already up to date.' +
         checked +
         '\n\nOnly agents in your in-game Character Showcase can be imported. ' +
         'Anyone not listed above was left unchanged.'
@@ -4332,6 +4360,8 @@ async generateShareImage() {
           },
           'Import',
           'Cancel',
+          undefined,
+          false,
         );
       } else {
         await this.handleUnknownAgents(enkaResult);
@@ -4368,9 +4398,7 @@ async generateShareImage() {
     }
   }
 
-  // ============================================================================
-  // UPGRADE PLAN METHODS
-  // ============================================================================
+  // Upgrade plan methods
 
   /**
    * Get all upgrade plans for the selected build's agent
@@ -4402,15 +4430,13 @@ async generateShareImage() {
         activeUpgradePlanId: this.selectedBuild.activeUpgradePlanId,
       });
 
-      this.clearScoreCaches(); // OPTIMIZATION: Invalidate caches when upgrade plan changes
+      this.clearScoreCaches();
     } catch (error) {
       console.error('Error updating build with upgrade plan:', error);
     }
   }
 
-  // ============================================================================
-  // SHARE IMAGE HELPER METHODS
-  // ============================================================================
+  // Share image helper methods
 
   isRuptureAgent(): boolean {
     if (!this.selectedBuild) return false;
@@ -4655,9 +4681,7 @@ async generateShareImage() {
     console.warn(`Failed to load W-Engine video: ${videoKey}, falling back to static image`);
   }
 
-  // ===========================
   // Disc Loadout Methods
-  // ===========================
 
   /**
    * Open the disc loadouts modal
