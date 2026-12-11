@@ -59,16 +59,14 @@
 
 .plan-card-actions{display:flex;gap:4px;flex-shrink:0}
 
-.btn-icon{background:transparent;border:none;cursor:pointer;font-size:1.2em;padding:4px;transition:transform .15s}
+.btn-icon{background:transparent;border:none;cursor:pointer;padding:4px;color:#888;display:flex;align-items:center;transition:color .15s}
 
-.btn-icon:hover{transform:scale(1.2)}
+.btn-icon:hover{color:#eee}
 
 /* Editor Panel */
 .editor-panel{background:var(--card);border-radius:12px;padding:20px;overflow-y:auto;border:1px solid var(--bord2)}
 
 .empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--muted);text-align:center}
-
-.empty-icon{font-size:4em;margin-bottom:20px;opacity:.6}
 
 .empty-state h3{color:var(--gold);margin-bottom:10px}
 

@@ -68,7 +68,7 @@
             type="button"
             title="Recent UIDs"
           >
-            <span class="history-icon">▼</span>
+            <lucide-icon class="history-icon" [img]="icons.ChevronDown" [size]="16" aria-hidden="true"></lucide-icon>
           </button>
           <div *ngIf="showUidHistoryDropdown" class="uid-history-dropdown-main" @expandCollapse>
             <div class="uid-history-header">
@@ -86,6 +86,7 @@
               <div
                 *ngFor="let historyItem of uidHistory; trackBy: trackByUid"
                 class="uid-history-item"
+                title="[{{ historyItem.uid }}] - {{ historyItem.username }}"
                 (click)="selectUidFromHistory(historyItem)"
               >
                 [{{ historyItem.uid }}] - {{ historyItem.username }}
@@ -113,7 +114,6 @@
     </div>
     <!-- Important Assumptions Notice -->
     <div *ngIf="showAssumptionsNotice" class="assumptions-notice" @expandCollapse>
-      <div class="notice-icon">ℹ️</div>
       <div class="notice-content">
         <h3>Important Assumptions</h3>
         <ul>
@@ -135,7 +135,7 @@
           This tool provides estimates and is not indicative of your skill or
           build quality. I don't enforce "optimal" W-Engines or disc sets
           because I believe in player creativity and experimentation. Skill
-          expression is what makes ZZZ awesome - play your way! Check the
+          expression is what makes ZZZ awesome! Play your way! Check the
           credits page for more information.
         </p>
       </div>
@@ -197,7 +197,7 @@
             <!-- Info Section with Drag Handle -->
             <div class="build-info">
               <div class="drag-handle-icon" cdkDragHandle title="Drag to reorder">
-                <span>☰</span>
+                <lucide-icon [img]="icons.GripVertical" [size]="18" aria-hidden="true"></lucide-icon>
               </div>
               <div class="info-content">
                 <div class="agent-name-label" [style.font-size]="getAgentNameFontSize(build.name)">{{ build.name }}</div>
@@ -252,7 +252,7 @@
               (click)="deleteBuild(build.id, $event)"
               title="Delete build"
             >
-              ×
+              <lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon>
             </button>
           </div>
         </div>
@@ -263,7 +263,7 @@
         <div class="build-header-with-actions" #buildHeader>
           <h2>{{ selectedBuild.name }}</h2>
           <button class="btn-share" (click)="shareAsImage()" title="Share build as image">
-            📤 Share
+            Share
           </button>
         </div>
 
@@ -419,7 +419,7 @@
                   (click)="unequipDisc(slot, $event)"
                   title="Unequip disc"
                 >
-                  ×
+                  <lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon>
                 </button>
               </div>
               <ng-template #emptySlot>
@@ -1019,7 +1019,7 @@
           (click)="closeAddAgentModal()"
           aria-label="Close modal"
         >
-          ×
+          <lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon>
         </button>
       </div>
       <div class="modal-body">
@@ -1337,7 +1337,7 @@
     >
       <div class="modal-header">
         <h2>{{ isEditMode ? "Edit Disc Stats" : "Configure Disc Stats" }}</h2>
-        <button class="close-btn" (click)="closeDiscForm()">×</button>
+        <button class="close-btn" (click)="closeDiscForm()"><lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon></button>
       </div>
       <div class="modal-body">
         <div class="disc-form-info">
@@ -1489,7 +1489,7 @@
     >
       <div class="modal-header">
         <h2>Compare Discs - {{ formatDiscSlot(compareDiscSlot!) }}</h2>
-        <button class="close-btn" (click)="closeCompareModal()">×</button>
+        <button class="close-btn" (click)="closeCompareModal()"><lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon></button>
       </div>
       <div class="modal-body">
         <div class="comparison-grid">
@@ -1704,7 +1704,7 @@
           (click)="closeConfirmDialog()"
           aria-label="Close dialog"
         >
-          ×
+          <lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon>
         </button>
       </div>
       <div class="modal-body">
@@ -1721,7 +1721,7 @@
           {{ confirmDialogData.cancelText }}
         </button>
         <button
-          class="btn-danger"
+          [class]="confirmDialogData.danger === false ? 'btn-primary' : 'btn-danger'"
           (click)="confirmAction()"
           aria-label="Confirm action"
         >
@@ -1755,7 +1755,7 @@
           (click)="closeInfoDialog()"
           aria-label="Close dialog"
         >
-          ×
+          <lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon>
         </button>
       </div>
       <div class="modal-body">
@@ -1788,7 +1788,7 @@
         (click)="closeEnkaImportModal()"
         aria-label="Close modal"
       >
-        ×
+        <lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon>
       </button>
 
       <h2>Import Agents from UID</h2>
@@ -1889,7 +1889,7 @@
           (click)="closeShareModal()"
           aria-label="Close modal"
         >
-          ×
+          <lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon>
         </button>
       </div>
       <div class="modal-body share-modal-body">
@@ -1911,7 +1911,8 @@
             (click)="toggleCustomizationOptions()"
             [disabled]="isGeneratingShareImage"
             title="{{customizationOptionsExpanded ? 'Hide' : 'Show'}} customization options">
-            {{ customizationOptionsExpanded ? '▼' : '▶' }} Customization Options
+            <lucide-icon [img]="customizationOptionsExpanded ? icons.ChevronDown : icons.ChevronRight" [size]="16" aria-hidden="true"></lucide-icon>
+            Customization Options
           </button>
         </div>
 
@@ -2170,7 +2171,7 @@
     >
       <div class="modal-header">
         <h2>Disc Loadouts - {{ selectedBuild?.name }}</h2>
-        <button class="close-btn" (click)="closeLoadoutsModal()">×</button>
+        <button class="close-btn" (click)="closeLoadoutsModal()"><lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon></button>
       </div>
 
       <div class="modal-body">
@@ -2182,7 +2183,7 @@
             [disabled]="!canAddMoreLoadouts()"
             title="Save your currently equipped discs as a loadout"
           >
-            💾 Save Current as Loadout
+            Save Current as Loadout
           </button>
           <button
             class="btn-secondary btn-action"
@@ -2190,7 +2191,7 @@
             [disabled]="!canAddMoreLoadouts()"
             title="Create a new loadout by selecting discs"
           >
-            ➕ Create Empty Loadout
+            Create Empty Loadout
           </button>
         </div>
 
@@ -2269,7 +2270,7 @@
                       <span class="rating-grade">{{ discScore.rating.grade }}</span>
                       <span class="rating-score">{{ discScore.score }}</span>
                     </div>
-                    <button class="remove-disc-btn" (click)="removeDiscFromNewLoadout(slot, $event)" title="Remove disc">×</button>
+                    <button class="remove-disc-btn" (click)="removeDiscFromNewLoadout(slot, $event)" title="Remove disc"><lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon></button>
                   </div>
                 </div>
                 <div class="disc-set">
@@ -2349,7 +2350,7 @@
                 <h4 class="loadout-name">{{ loadout.name }}</h4>
                 <div class="loadout-actions">
                   <button class="btn-delete-loadout" (click)="deleteLoadout(loadout); $event.stopPropagation()" title="Delete loadout">
-                    ×
+                    <lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon>
                   </button>
                 </div>
               </div>
@@ -2380,7 +2381,7 @@
 
           <!-- Validation Warnings -->
           <div *ngIf="loadoutValidation && !loadoutValidation.isValid" class="validation-warning">
-            <strong>⚠️ Warning:</strong> {{ loadoutValidation.missingSlots.length }} disc(s) missing from inventory
+            <strong>Warning:</strong> {{ loadoutValidation.missingSlots.length }} disc(s) missing from inventory
             <div class="missing-slots">
               Missing: {{ loadoutValidation.missingSlots.join(', ') }}
             </div>
@@ -2541,7 +2542,7 @@
     title="Scroll to top"
     aria-label="Scroll to top"
   >
-    ↑
+    <lucide-icon [img]="icons.ArrowUp" [size]="24" aria-hidden="true"></lucide-icon>
   </button>
 </div>
 <!-- End character-tab -->

@@ -18,7 +18,7 @@ export class DiscLoadoutService {
   private readonly STORAGE_KEY = 'zzz-optimizer-disc-loadouts';
   private readonly MAX_LOADOUTS_PER_AGENT = 5;
 
-  // OPTIMIZATION: Cache for per-agent loadout lookups
+  // Per-agent loadout lookups, cached
   private loadoutsByAgentCache = new Map<string, DiscLoadout[]>();
 
   constructor(@Inject(PLATFORM_ID) private platformId: Object) {

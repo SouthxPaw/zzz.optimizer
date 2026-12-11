@@ -11,7 +11,9 @@
 }
 
 .back-button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: #F4B942;
   text-decoration: none;
   font-size: 0.95em;

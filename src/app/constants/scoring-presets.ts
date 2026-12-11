@@ -37,7 +37,7 @@ export const SCORING_PRESETS: Record<Specialty, ScoringAlgorithm> = {
   Stun: {
     name: 'Stun Build',
     weights: {
-      // Note: Impact and Energy_Regen removed - they are main stats only, not substats
+      // Impact and Energy_Regen removed - they are main stats only, not substats
       CRIT_Rate: 1.0,
       CRIT_DMG: 1.0,
       'ATK%': 1.0,
@@ -52,7 +52,7 @@ export const SCORING_PRESETS: Record<Specialty, ScoringAlgorithm> = {
   Support: {
     name: 'Support Build',
     weights: {
-      // Note: Energy_Regen removed - it is a main stat only, not a substat
+      // Energy_Regen removed - it is a main stat only, not a substat
       'PEN': 1.0,
       'HP%': 0.5,
       'DEF%': 0.5,
@@ -71,7 +71,7 @@ export const SCORING_PRESETS: Record<Specialty, ScoringAlgorithm> = {
       'HP%': 1.5,
       DEF: 0.5,
       HP: 0.5,
-      // Note: Energy_Regen removed - it is a main stat only, not a substat
+      // Energy_Regen removed - it is a main stat only, not a substat
     },
     mainStatPreferences: {
       Drive4: ['CRIT_Rate', 'CRIT_DMG', 'Anomaly_Proficiency', 'ATK%'],

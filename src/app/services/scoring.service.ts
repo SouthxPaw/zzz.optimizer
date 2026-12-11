@@ -111,7 +111,7 @@ export class ScoringService {
   private agentStatWeights: { [agentId: string]: any } = {};
   private mindscapeData: MindscapeData | null = null;
 
-  // OPTIMIZATION: Use shared disc set data service
+  // Disc set data comes from the shared DiscSetDataService
   constructor(
     private http: HttpClient,
     private skillParserService: SkillParserService,
@@ -127,7 +127,7 @@ export class ScoringService {
     await Promise.all([
       this.loadAgentBreakpoints(),
       this.loadAgentStatWeights(),
-      this.discSetDataService.loadDiscSetData(), // OPTIMIZATION: Use shared service
+      this.discSetDataService.loadDiscSetData(),
       this.loadMindscapeData(),
       this.loadSkillMultipliers(),
     ]);
@@ -226,8 +226,6 @@ export class ScoringService {
       console.error('Failed to load agent stat weights:', error);
     }
   }
-
-  // OPTIMIZATION: Removed - now using shared DiscSetDataService
 
   /**
    * Load mindscape stat bonuses
@@ -389,7 +387,7 @@ export class ScoringService {
         } else if (substat.type === 'CRIT_Rate' || substat.type === 'CRIT_DMG') {
           critRolls += rolls;
         }
-        // Note: Anomaly_Mastery is no longer a valid substat (main stat only on Disc 6)
+        // Anomaly_Mastery is no longer a valid substat (main stat only on Disc 6)
       });
     });
 
@@ -612,7 +610,7 @@ export class ScoringService {
 
     // STEP 3: God Roll Concentration Bonus
     // Reward exceptionally high UPGRADE rolls (4-5) in a single priority stat
-    // Note: We count UPGRADE rolls only (not including initial roll)
+    // We count UPGRADE rolls only (not including initial roll)
     // Threshold raised to 4+ to make god-roll bonus more exclusive
     //
     // Special case: For Anomaly builds with only 1 Tier-S stat available (e.g., D4 with AP main),
@@ -955,7 +953,7 @@ export class ScoringService {
             range > 0 ? (adjustedValue - breakpoint.min) / range : 0;
 
           // Scale from 50% to 100% of full points based on progress
-          // This ensures meeting min gives you 50% credit, and you get more as you approach optimal
+          // Hitting the minimum gives 50% credit, rising to 100% at optimal
           const scaleFactor = 0.5 + progress * 0.5; // 0.5 to 1.0
           points = (isPriority ? 1.5 : 1.0) * scaleFactor;
         } else {
@@ -1538,7 +1536,7 @@ export class ScoringService {
 
     // Detect build type based on total stats across all 6 discs
     // This determines which weight profile (CRIT, Anomaly, or Support) to use
-    // NOTE: If upgrade plan is provided, this detection is not used - a custom
+    // If upgrade plan is provided, this detection is not used - a custom
     // plan is the most explicit signal available and outranks a pinned build type
     const detectedBuildType = upgradePlan ? undefined : this.resolveBuildType(equippedDiscs, agentId, preferredBuildType);
 
@@ -1564,8 +1562,8 @@ export class ScoringService {
     });
 
     // Return average score as percentage (0-100)
-    // IMPORTANT: Always divide by 6 (total disc slots), not by number of equipped discs
-    // This ensures missing discs properly penalize the score
+    // Always divide by 6 (every slot), not by the number equipped, so empty
+    // slots pull the score down
     return totalScore / 6;
   }
 
@@ -2325,8 +2323,8 @@ export class ScoringService {
       });
     }
 
-    // Get the build-aware stat weights for feedback FIRST
-    // This ensures we only suggest stats that are valuable for the detected build type
+    // Build-aware weights first, so feedback only suggests stats that matter
+    // for the detected build type
     const buildStatWeights: { [stat: string]: number } = {};
     if (detectedBuildType && this.agentStatWeights[agentId]) {
       const buildData = this.agentStatWeights[agentId].builds?.[detectedBuildType];
@@ -2628,8 +2626,8 @@ export class ScoringService {
           targetValue: optimal,
         });
       }
-      // Removed: Non-priority stats should NOT generate tips, regardless of breakpoints
-      // This ensures build-aware tips (e.g., no AP suggestions for CRIT builds)
+      // Non-priority stats never generate tips, even near a breakpoint, so a
+      // CRIT build doesn't get told to raise AP
     });
 
     // Sort by priority and category: disc feedback first (especially C-F rated discs), then stat feedback

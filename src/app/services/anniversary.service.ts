@@ -61,7 +61,7 @@ export class AnniversaryService {
     this.cleanup();
 
     // Check for reduced motion preference (accessibility + performance)
-    // NOTE: Skip this check for now since we want to always show confetti during testing
+    // Skip this check for now since we want to always show confetti during testing
     const prefersReducedMotion = false; // Disabled for now
 
     if (!prefersReducedMotion) {

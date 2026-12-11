@@ -1,3 +1,4 @@
+import { LucideAngularModule, X } from 'lucide-angular';
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject } from 'rxjs';
@@ -7,7 +8,7 @@ import { slideInRight } from '../../animations/route-animations';
 
 @Component({
   selector: 'app-notification',
-  imports: [CommonModule],
+  imports: [LucideAngularModule, CommonModule],
   templateUrl: './notification.component.html',
   styleUrl: './notification.component.css',
   standalone: true,
@@ -15,6 +16,8 @@ import { slideInRight } from '../../animations/route-animations';
   animations: [slideInRight]
 })
 export class NotificationComponent implements OnInit, OnDestroy {
+  protected readonly icons = { X };
+
   notification: Notification | null = null;
   isClosing: boolean = false;
   private destroy$ = new Subject<void>();

@@ -13,7 +13,7 @@ export class DiscService {
   private discsSubject = new BehaviorSubject<Disc[]>([]);
   public discs$: Observable<Disc[]> = this.discsSubject.asObservable();
 
-  // OPTIMIZATION: Pre-indexed discs for O(1) lookups
+  // Indexes so lookups are O(1)
   private discsBySlot = new Map<DiscSlot, Disc[]>();
   private discsBySet = new Map<string, Disc[]>();
   private discsByUid = new Map<string, Disc>();
@@ -26,7 +26,7 @@ export class DiscService {
     this.loadDiscsFromDb();
   }
 
-  // OPTIMIZATION: Rebuild indexes when discs change
+  // Rebuild indexes when discs change
   private rebuildIndexes(discs: Disc[]): void {
     // Clear existing indexes
     this.discsBySlot.clear();
@@ -94,7 +94,7 @@ export class DiscService {
         }
       }
 
-      this.rebuildIndexes(discs); // OPTIMIZATION: Build indexes
+      this.rebuildIndexes(discs);
       this.discsSubject.next(discs);
     } catch (error) {
       console.error('Error loading discs from IndexedDB:', error);
@@ -114,7 +114,7 @@ export class DiscService {
     await this.db.addDisc(disc);
     const current = this.discsSubject.value;
     const updated = [...current, disc];
-    this.rebuildIndexes(updated); // OPTIMIZATION: Rebuild indexes
+    this.rebuildIndexes(updated);
     this.discsSubject.next(updated);
   }
 
@@ -124,7 +124,7 @@ export class DiscService {
     if (index !== -1) {
       await this.db.updateDisc(uid, updates);
       current[index] = { ...current[index], ...updates };
-      this.rebuildIndexes(current); // OPTIMIZATION: Rebuild indexes
+      this.rebuildIndexes(current);
       this.discsSubject.next([...current]);
     }
   }
@@ -132,27 +132,27 @@ export class DiscService {
   async deleteDisc(uid: string): Promise<void> {
     await this.db.deleteDisc(uid);
     const current = this.discsSubject.value.filter(d => d.uid !== uid);
-    this.rebuildIndexes(current); // OPTIMIZATION: Rebuild indexes
+    this.rebuildIndexes(current);
     this.discsSubject.next(current);
   }
 
-  // OPTIMIZATION: Use indexed lookup (O(1) instead of O(n))
+  // Indexed lookup, O(1)
   getDiscsBySlot(slot: DiscSlot): Disc[] {
     return this.discsBySlot.get(slot) || [];
   }
 
-  // OPTIMIZATION: Use indexed lookup (O(1) instead of O(n))
+  // Indexed lookup, O(1)
   getDiscsBySet(setName: string): Disc[] {
     return this.discsBySet.get(setName) || [];
   }
 
-  // OPTIMIZATION: Use pre-filtered unequipped list
+  // Uses the pre-filtered unequipped list
   getUnequippedDiscs(): Disc[] {
     return this.unequippedDiscs;
   }
 
   /**
-   * OPTIMIZATION 7: Get unequipped discs above a minimum level for optimization
+   * Unequipped discs above a minimum level.
    * Reduces search space by filtering out low-level discs
    */
   getUnequippedDiscsForOptimization(minLevel: number = 0): Disc[] {
@@ -190,7 +190,7 @@ export class DiscService {
   async importDiscs(discs: Disc[]): Promise<void> {
     await this.db.bulkAddDiscs(discs);
     const updated = [...this.discsSubject.value, ...discs];
-    this.rebuildIndexes(updated); // OPTIMIZATION: Rebuild indexes
+    this.rebuildIndexes(updated);
     this.discsSubject.next(updated);
   }
 

@@ -202,7 +202,7 @@ export class EnkaApiService {
   /**
    * Fetch player data from Enka Network API by UID
    * Uses Cloudflare Worker if configured, otherwise falls back to CORS proxies
-   * OPTIMIZATION: Added retry logic with exponential backoff for rate limits
+   * Retries with exponential backoff when rate limited.
    */
   fetchPlayerData(uid: string): Observable<EnkaImportResult> {
     let requestUrl: string;
@@ -215,7 +215,7 @@ export class EnkaApiService {
     }
 
     return this.http.get<EnkaResponse>(requestUrl).pipe(
-      // OPTIMIZATION: Retry on rate limit (429) with exponential backoff
+      // Rate limited (429): back off and retry
       retryWhen(errors =>
         errors.pipe(
           mergeMap((error, index) => {
@@ -287,7 +287,7 @@ export class EnkaApiService {
 
     switch (error.status) {
       case 0:
-        // No HTTP response reached us — offline, DNS failure, blocked by an
+        // No HTTP response reached us: offline, DNS failure, blocked by an
         // extension, or the request was rejected before it left the browser.
         return 'Could not reach the import service. Check your internet connection, ' +
           'disable any ad blockers for this site, and try again.';

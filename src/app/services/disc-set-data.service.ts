@@ -1,4 +1,4 @@
-// OPTIMIZATION: Shared disc set data service to avoid duplicate loading
+// Loads disc set data once and shares it, so each service doesn't fetch its own copy
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';

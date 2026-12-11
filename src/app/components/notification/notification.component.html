@@ -11,8 +11,9 @@
     </button>
 
     <button class="notification-close bg-transparent border-0 text-white text-2xl cursor-pointer p-0 w-6 h-6 flex items-center justify-center opacity-70 transition-opacity duration-200 flex-shrink-0 hover:opacity-100 md:touch-target md:w-11 md:h-11 md:min-w-11 md:min-h-11"
-            (click)="close()">
-      &times;
+            (click)="close()"
+            aria-label="Dismiss notification">
+      <lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon>
     </button>
   </div>
 </div>

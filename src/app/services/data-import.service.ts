@@ -16,12 +16,12 @@ import { versionedUrl } from '../utils/versioned-url';
 /**
  * Data Import/Export Service
  *
- * IMPORTANT: This service handles TWO types of data:
+ * Handles two kinds of data:
  *
  * 1. REFERENCE DATA (from assets/data/*.json):
  *    - agents.json, wengines.json
- *    - Loaded ONCE on app initialization
- *    - Should NOT be overwritten or modified
+ *    - Loaded once when the app starts
+ *    - Never overwritten or modified
  *    - Provides the game database for builds
  *
  * 2. USER DATA (user's personal data):

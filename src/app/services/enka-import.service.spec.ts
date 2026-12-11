@@ -103,4 +103,32 @@ describe('EnkaImportService', () => {
       expect(changed).toBe(false);
     });
   });
+  describe('generateImportSummary', () => {
+    function summary(counts: { added?: number; updated?: number; unchanged?: number; discs?: number }): string {
+      const fill = <T>(n = 0, item: T) => Array.from({ length: n }, () => item);
+      return service.generateImportSummary({
+        newBuilds: fill(counts.added, incomingBuild()),
+        updatedBuilds: fill(counts.updated, { old: existingBuild(), new: incomingBuild() }),
+        unchangedBuilds: fill(counts.unchanged, existingBuild()),
+        newDiscs: fill(counts.discs, {} as any),
+      });
+    }
+
+    it('uses the singular for one of something', () => {
+      expect(summary({ added: 1, updated: 1, discs: 1 })).toBe('1 new agent, 1 updated build, 1 disc');
+    });
+
+    it('uses the plural for more than one', () => {
+      expect(summary({ added: 2, updated: 3, unchanged: 5, discs: 5 }))
+        .toBe('2 new agents, 3 updated builds, 5 unchanged, 5 discs');
+    });
+
+    it('says "0 discs" and leaves out build groups that are empty', () => {
+      expect(summary({ unchanged: 4 })).toBe('4 unchanged, 0 discs');
+    });
+
+    it('never falls back to the "(s)" form', () => {
+      expect(summary({ added: 1, updated: 2, discs: 1 })).not.toContain('(s)');
+    });
+  });
 });

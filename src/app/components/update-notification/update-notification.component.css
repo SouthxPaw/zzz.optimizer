@@ -42,35 +42,31 @@
 }
 
 .update-content {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: #1a1a1a;
+  color: #eee;
+  border: 2px solid #F4B942;
   padding: 16px 20px;
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   gap: 16px;
-  max-width: 400px;
-  min-width: 320px;
+  max-width: 440px;
+  min-width: 380px;
 }
 
 .update-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.2);
+  color: #F4B942;
+  background: rgba(244, 185, 66, 0.12);
   border-radius: 50%;
   padding: 8px;
-  animation: rotate 2s linear infinite;
 }
 
-@keyframes rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.update-icon lucide-icon {
+  display: flex;
 }
 
 .update-icon svg {
@@ -80,10 +76,13 @@
 
 .update-text {
   flex: 1;
+  min-width: 0;
 }
 
 .update-text strong {
   display: block;
+  white-space: nowrap;
+  color: #F4B942;
   font-size: 16px;
   margin-bottom: 4px;
 }
@@ -91,12 +90,12 @@
 .update-text p {
   margin: 0;
   font-size: 14px;
-  opacity: 0.9;
+  color: #bbb;
 }
 
 .update-button {
-  background: white;
-  color: #667eea;
+  background: #F4B942;
+  color: #0a0a0a;
   border: none;
   padding: 10px 20px;
   border-radius: 8px;
@@ -108,13 +107,7 @@
 }
 
 .update-button:hover {
-  background: rgba(255, 255, 255, 0.9);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.update-button:active {
-  transform: translateY(0);
+  background: #FFD666;
 }
 
 /* Mobile responsiveness */

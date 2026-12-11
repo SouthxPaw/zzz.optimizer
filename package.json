@@ -1,6 +1,6 @@
 {
   "name": "zzz.optimizer",
-  "version": "7.1.20",
+  "version": "7.1.21",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -32,6 +32,7 @@
     "@angular/service-worker": "^19.2.0",
     "canvas-confetti": "^1.9.4",
     "dexie": "^4.2.1",
+    "lucide-angular": "^1.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.15.0"

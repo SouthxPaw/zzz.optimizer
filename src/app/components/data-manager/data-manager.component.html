@@ -1,7 +1,7 @@
 <div class="data-manager">
   <div class="container">
     <h1>Data Manager</h1>
-    <p class="subtitle">Import and manage your ZZZ Optimizer data</p>
+    <p class="subtitle">Back up, restore, or clear your data</p>
 
     <!-- Message Display -->
     <div *ngIf="message" class="message" [class]="messageType">
@@ -16,11 +16,10 @@
 
     <!-- Reference Data Status -->
     <div class="section info-section">
-      <h2>📚 Reference Data</h2>
+      <h2>Reference Data</h2>
       <p class="section-description">
-        Game database (agents, W-Engines) is automatically loaded from assets/data on first run.
+        Agent and W-Engine data. Reload it if a new agent or W-Engine isn't showing up.
       </p>
-      <p class="status-text">✓ Reference data loads automatically - no manual import needed!</p>
 
       <div class="button-grid">
         <button
@@ -30,14 +29,13 @@
           Force Reload Reference Data
         </button>
       </div>
-      <p class="note">Use "Force Reload" only if the game database files have been updated and you're not seeing new data.</p>
     </div>
 
     <!-- Import User Data Section -->
     <div class="section">
-      <h2>💾 Import User Data</h2>
+      <h2>Import</h2>
       <p class="section-description">
-        Import your builds, disc inventory, and loadouts from a backup file.
+        Restore builds, discs, and loadouts from a backup file.
       </p>
 
       <div class="button-grid">
@@ -45,7 +43,7 @@
           class="btn-secondary"
           (click)="fileInput.click()"
           [disabled]="isLoading">
-          Import Builds, Discs & Loadouts
+          Choose File
         </button>
       </div>
       <input
@@ -76,9 +74,9 @@
 
     <!-- Export Section -->
     <div class="section">
-      <h2>📤 Export User Data</h2>
+      <h2>Export</h2>
       <p class="section-description">
-        Backup your builds, disc inventory, and loadouts. Save this file to restore your data later.
+        Save your builds, discs, and loadouts to a backup file.
       </p>
 
       <div class="button-grid">
@@ -86,17 +84,16 @@
           class="btn-primary"
           (click)="exportBuilds()"
           [disabled]="isLoading">
-          Export Builds, Discs & Loadouts
+          Export
         </button>
       </div>
-      <p class="note">Export includes all your builds, disc inventory, and loadouts. Reference data (agents, W-Engines) loads automatically.</p>
     </div>
 
     <!-- Danger Zone -->
     <div class="section danger-zone">
-      <h2>⚠️ Danger Zone</h2>
+      <h2>Delete Data</h2>
       <p class="section-description">
-        Permanently delete data from database. Reference data can be re-imported, but user data will be lost unless exported first.
+        Deleted builds, discs, and loadouts can't be recovered unless you've exported a backup. Reference data reloads on its own.
       </p>
 
       <div class="button-grid">
@@ -123,18 +120,17 @@
 
     <!-- Instructions -->
     <div class="section instructions">
-      <h2>ℹ️ How to Use</h2>
+      <h2>How to Use</h2>
       <h3>Data Types:</h3>
       <ul>
-        <li><strong>Reference Data:</strong> Game database - auto-loaded from our database</li>
-        <li><strong>User Data:</strong> Your personal disc inventory, builds, and loadouts - stored in browser cache</li>
+        <li><strong>Reference Data:</strong> Agents, W-Engines, and disc sets</li>
+        <li><strong>User Data:</strong> Your discs, builds, and loadouts. Stored in this browser only, so clearing site data deletes it.</li>
       </ul>
       <h3>Getting Started:</h3>
       <ol>
-        <li>Reference data loads automatically on app startup so you can start building right away!</li>
         <li>Create your builds and add discs through the app</li>
         <li>Export your disc inventory regularly for backup</li>
-        <li>If you are seeing issues with your build, use "Force Reload Reference Data" and try CTRL(CMD - for Mac) + SHIFT + R</li>
+        <li>If a build looks wrong, use Force Reload Reference Data, then hard-refresh (Ctrl+Shift+R, or Cmd+Shift+R on Mac)</li>
       </ol>
     </div>
   </div>

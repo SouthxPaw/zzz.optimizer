@@ -893,7 +893,7 @@ export class DataTransformerService {
 
   /**
    * Extract refinement properties from weapon/{id}.json Talents object
-   * Note: Talents in weapon files don't have stat bonuses, they only have effect descriptions
+   * Talents in weapon files don't have stat bonuses, they only have effect descriptions
    * The actual stat bonuses are in Effect.Properties from wengines.json
    * So this method returns empty array for weapon files
    */

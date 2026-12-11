@@ -1,4 +1,3 @@
-/* optimizer.component.css - Enhanced version */
 .optimizer {
   padding: 20px;
   background: transparent;
@@ -34,12 +33,6 @@
   gap: 20px;
   align-items: flex-start;
   position: relative;
-}
-
-.scoring-notice .notice-icon {
-  font-size: 2.5em;
-  flex-shrink: 0;
-  line-height: 1;
 }
 
 .scoring-notice .notice-content {
@@ -690,4 +683,48 @@
 
 .section::-webkit-scrollbar-thumb:hover {
   background: #00b8db;
+}
+
+/* The display font is hard to read in long paragraphs, so body text in the
+   scoring explanation uses the system font. Headings and labels keep the
+   display font. */
+.scoring-notice .notice-intro,
+.scoring-notice .notice-tip,
+.scoring-notice li,
+.scoring-notice li * {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  letter-spacing: normal;
+  line-height: 1.6;
+}
+
+.scoring-notice .notice-tip strong,
+.scoring-notice li strong {
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .scoring-notice {
+    padding: 16px 14px;
+  }
+
+  .scoring-notice h3 {
+    font-size: 1.15em;
+  }
+
+  .scoring-notice .notice-intro {
+    font-size: 1em;
+  }
+
+  .scoring-notice .scoring-details {
+    padding: 10px 12px;
+  }
+
+  .scoring-notice ul,
+  .scoring-notice ol {
+    padding-left: 18px;
+  }
+
+  .scoring-notice li {
+    font-size: 0.95em;
+  }
 }

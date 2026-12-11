@@ -10,7 +10,7 @@ export type SubStatType =
   | 'HP' | 'HP%' | 'ATK' | 'ATK%' | 'DEF' | 'DEF%'
   | 'CRIT_Rate' | 'CRIT_DMG' | 'Anomaly_Proficiency'
   | 'PEN';
-// Note: Anomaly_Mastery, Impact, and Energy_Regen are main stats only (Drive 6), not substats
+// Anomaly_Mastery, Impact, and Energy_Regen are main stats only (Drive 6), not substats
 
 export interface SubStat {
   type: SubStatType;

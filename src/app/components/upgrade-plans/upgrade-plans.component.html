@@ -4,8 +4,8 @@
     <div class="sidebar-header">
       <h2>Upgrade Plans</h2>
       <div class="sidebar-actions">
-        <button class="btn-export" (click)="exportPlans()" title="Export All Plans">📤 Export</button>
-        <label class="btn-import" title="Import Plans">📥 Import<input type="file" accept=".json" (change)="importPlans($event)" style="display: none;">
+        <button class="btn-export" (click)="exportPlans()" title="Export All Plans">Export</button>
+        <label class="btn-import" title="Import Plans">Import<input type="file" accept=".json" (change)="importPlans($event)" style="display: none;">
         </label>
       </div>
     </div>
@@ -39,14 +39,14 @@
         rows="2"
       ></textarea>
       <button class="btn-create" (click)="createNewPlan()">
-        ✨ Create Plan
+        Create Plan
       </button>
     </div>
 
     <!-- Plans List (grouped by agent) -->
     <div class="plans-list">
       <div *ngIf="plans.length === 0" class="empty-message">
-        No upgrade plans yet. Create one above!
+        No plans yet.
       </div>
 
       <div *ngFor="let agentId of Object.keys(getPlansByAgent()); trackBy: trackByString">
@@ -66,11 +66,11 @@
             </div>
           </div>
           <div class="plan-card-actions">
-            <button class="btn-icon" (click)="confirmDuplicatePlan(plan); $event.stopPropagation()" title="Duplicate this plan">
-              📋
+            <button class="btn-icon" (click)="confirmDuplicatePlan(plan); $event.stopPropagation()" title="Duplicate" aria-label="Duplicate plan">
+              <lucide-icon [img]="icons.Copy" [size]="16" aria-hidden="true"></lucide-icon>
             </button>
-            <button class="btn-icon" (click)="confirmDeletePlan(plan); $event.stopPropagation()" title="Delete">
-              🗑️
+            <button class="btn-icon" (click)="confirmDeletePlan(plan); $event.stopPropagation()" title="Delete" aria-label="Delete plan">
+              <lucide-icon [img]="icons.Trash2" [size]="16" aria-hidden="true"></lucide-icon>
             </button>
           </div>
         </div>
@@ -81,7 +81,6 @@
   <!-- Right Panel: Plan Editor -->
   <div class="editor-panel">
     <div *ngIf="!selectedPlan" class="empty-state">
-      <div class="empty-icon">📋</div>
       <h3>No Plan Selected</h3>
       <p>Select a plan from the left sidebar or create a new one to get started.</p>
     </div>
@@ -91,7 +90,7 @@
       <div class="editor-header">
         <h2>{{ selectedPlan.name }}</h2>
         <button class="btn-save" (click)="savePlan()">
-          💾 Save Plan
+          Save Plan
         </button>
       </div>
 
@@ -245,7 +244,7 @@
       <!-- Save Button at Bottom -->
       <div class="editor-footer">
         <button class="btn-save-large" (click)="savePlan()">
-          💾 Save All Changes
+          Save All Changes
         </button>
       </div>
     </div>
@@ -257,7 +256,7 @@
   <div class="modal-content confirm-dialog" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h2>Duplicate Plan</h2>
-      <button class="close-btn" (click)="cancelDuplicate()">×</button>
+      <button class="close-btn" (click)="cancelDuplicate()"><lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon></button>
     </div>
     <div class="modal-body">
       <p class="confirm-message">
@@ -276,7 +275,7 @@
   <div class="modal-content confirm-dialog" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h2>Delete Plan</h2>
-      <button class="close-btn" (click)="cancelDelete()">×</button>
+      <button class="close-btn" (click)="cancelDelete()"><lucide-icon class="icon-x" [img]="icons.X" [strokeWidth]="2.5" aria-hidden="true"></lucide-icon></button>
     </div>
     <div class="modal-body">
       <p class="confirm-message">

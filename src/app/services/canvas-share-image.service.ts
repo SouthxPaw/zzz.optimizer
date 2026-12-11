@@ -120,13 +120,13 @@ export class CanvasShareImageService {
           } else {
             // Fallback to dataURL method if blob is empty or null
             // This handles Firefox privacy settings and edge cases
-            console.warn('[Canvas] ⚠️ Blob empty or null, using dataURL fallback');
+            console.warn('[Canvas] Blob empty or null, using dataURL fallback');
             try {
               const dataUrl = canvas.toDataURL('image/png', 1.0);
               const blobFromDataUrl = this.dataURLToBlob(dataUrl);
               resolve(blobFromDataUrl);
             } catch (err) {
-              console.error('[Canvas] ❌ Failed to create blob via both methods:', err);
+              console.error('[Canvas] Failed to create blob via both methods:', err);
               console.error('[Canvas] Error name:', (err as Error).name);
               console.error('[Canvas] Error message:', (err as Error).message);
               console.error('[Canvas] Canvas size:', canvas.width, 'x', canvas.height);
@@ -257,7 +257,7 @@ export class CanvasShareImageService {
         resolve(img);
       };
       img.onerror = (error) => {
-        console.error('[Canvas] ❌ Failed to load image:', src, error);
+        console.error('[Canvas] Failed to load image:', src, error);
         reject(new Error(`Failed to load image: ${src}`));
       };
       img.src = src;
@@ -305,7 +305,7 @@ export class CanvasShareImageService {
       ctx.drawImage(bgImage, drawX, drawY, drawWidth, drawHeight);
       ctx.restore();
     } catch (error) {
-      console.warn('[Canvas] ⚠️ Background image failed to load, using solid color:', error);
+      console.warn('[Canvas] Background image failed to load, using solid color:', error);
     }
   }
 
@@ -362,7 +362,7 @@ export class CanvasShareImageService {
         // Draw the custom image to cover the bar area (maintains aspect ratio)
         ctx.drawImage(barImg, drawX, drawY, drawWidth, drawHeight);
       } catch (error) {
-        console.warn('[Canvas] ⚠️ Custom bar image failed to load, using default:', error);
+        console.warn('[Canvas] Custom bar image failed to load, using default:', error);
         // Fallback to default grey bar
         ctx.fillStyle = '#444444';
         ctx.fillRect(-500, -750, 1000, 1500);
@@ -418,10 +418,10 @@ export class CanvasShareImageService {
         ctx.drawImage(agentImg, x, y, agentWidth, agentHeight);
         ctx.restore();
       } catch (error) {
-        console.warn('[Canvas] ⚠️ Agent image failed to load:', data.agent.name, error);
+        console.warn('[Canvas] Agent image failed to load:', data.agent.name, error);
       }
     } else {
-      console.warn('[Canvas] ⚠️ No agent icon available');
+      console.warn('[Canvas] No agent icon available');
     }
 
     // Draw build rating container (top-left) - only if showBuildRating is true
@@ -638,7 +638,7 @@ export class CanvasShareImageService {
       ctx.drawImage(menuImg, menuX, menuY, menuWidth, menuHeight);
       ctx.restore();
     } catch (error) {
-      console.warn('[Canvas] ⚠️ Equipment menu background failed to load, using solid color fallback:', error);
+      console.warn('[Canvas] Equipment menu background failed to load, using solid color fallback:', error);
       // Fallback to solid color
       ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
@@ -1127,9 +1127,7 @@ export class CanvasShareImageService {
     }
   }
 
-  // ============================================================================
   // Helper Methods
-  // ============================================================================
 
   /**
    * Draw rounded rectangle

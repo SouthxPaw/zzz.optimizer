@@ -1,3 +1,4 @@
+import { LucideAngularModule, RefreshCw } from 'lucide-angular';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject } from 'rxjs';
@@ -7,11 +8,13 @@ import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-update-notification',
-  imports: [CommonModule],
+  imports: [LucideAngularModule, CommonModule],
   templateUrl: './update-notification.component.html',
   styleUrl: './update-notification.component.css'
 })
 export class UpdateNotificationComponent implements OnInit, OnDestroy {
+  protected readonly icons = { RefreshCw };
+
   updateAvailable = false;
   showDevTestButton = !environment.production; // Only show in development
   private destroy$ = new Subject<void>();

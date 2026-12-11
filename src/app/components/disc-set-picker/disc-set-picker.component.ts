@@ -1,3 +1,4 @@
+import { LucideAngularModule, X } from 'lucide-angular';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -32,12 +33,14 @@ import { DiscSet } from '../../services/disc-set.service';
 @Component({
   selector: 'app-disc-set-picker',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [LucideAngularModule, CommonModule, FormsModule],
   templateUrl: './disc-set-picker.component.html',
   styleUrl: './disc-set-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DiscSetPickerComponent implements OnInit, OnDestroy {
+  protected readonly icons = { X };
+
   /** Full disc set catalogue to filter. */
   @Input() discSets: DiscSet[] = [];
 

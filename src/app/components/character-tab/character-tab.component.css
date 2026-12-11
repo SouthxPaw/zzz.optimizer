@@ -12,7 +12,7 @@
   --red: #ff4444;
 }
 
-/* FIX: Make build cards flex containers so content fills properly */
+/* Build cards are flex containers so their content fills the card */
 .build-card,
 .agent-card {
   display: flex;
@@ -153,11 +153,6 @@
   gap: 15px;
   position: relative;
 }
-.assumptions-notice > div:first-child {
-  display: flex;
-  gap: 15px;
-  align-items: flex-start;
-}
 .notice-actions {
   display: flex;
   justify-content: center;
@@ -166,10 +161,6 @@
 }
 .btn-acknowledge{background:linear-gradient(135deg,rgba(255,255,255,.1),rgba(255,255,255,.05)),linear-gradient(135deg,rgba(244,185,66,.3),rgba(0,217,255,.3)),rgba(30,30,30,.85);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:6px;border:1px solid rgba(244,185,66,.4);box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.3),0 0 12px rgba(244,185,66,.2);color:var(--gold);font-weight:600;padding:12px 32px;cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s,opacity .15s,background-color .15s;font-size:1em}
 .btn-acknowledge:hover{background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.08)),linear-gradient(135deg,rgba(244,185,66,.4),rgba(0,217,255,.4)),rgba(40,40,40,.95);transform:scale(1.02);box-shadow:0 6px 16px rgba(244,185,66,.4),inset 0 1px 1px rgba(255,255,255,.4),0 0 20px rgba(244,185,66,.3);border-color:var(--gold)}
-.notice-icon {
-  font-size: 2em;
-  flex-shrink: 0;
-}
 .notice-content h3 {
   color: var(--gold);
   margin: 0 0 10px;
@@ -402,9 +393,8 @@
   display: none;
 }
 .section h2{color:var(--gold);margin-top:0;border-bottom:2px solid var(--bord2);padding-bottom:10px;text-shadow:0 0 10px rgba(244,185,66,.4),0 0 20px rgba(244,185,66,.2);position:relative}
-.section h2::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 0%,rgba(244,185,66,.6) 50%,transparent 100%);animation:divider-glow 3s ease-in-out infinite}
+.section h2::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 0%,rgba(244,185,66,.6) 50%,transparent 100%);opacity:.6}
 .section h3{color:var(--gold2);margin-top:20px;margin-bottom:10px;text-shadow:0 0 8px rgba(244,185,66,.3)}
-@keyframes divider-glow{0%,100%{opacity:.3}50%{opacity:.8}}
 .build-header-with-actions,.section-header-inline{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
 .build-header-with-actions h2,.section-header-inline h2{margin:0;padding:0;border:none;text-shadow:0 0 10px rgba(244,185,66,.4),0 0 20px rgba(244,185,66,.2)}
 .build-header-with-actions h3,.section-header-inline h3{text-shadow:0 0 8px rgba(244,185,66,.3)}
@@ -422,34 +412,11 @@
 .build-card.b-rank:hover{border-color:#60A5FA;box-shadow:0 6px 20px rgba(77,150,255,.3),0 0 30px rgba(96,165,250,.4),inset 0 0 30px rgba(77,150,255,.1)}.build-card.b-rank:hover::before{box-shadow:inset 0 0 20px rgba(77,150,255,.2),0 0 15px rgba(96,165,250,.3)}
 .build-card.selected,.agent-card.selected{border-color:#ffd700;box-shadow:0 0 20px rgba(255,215,0,.6),0 0 40px rgba(244,185,66,.5),inset 0 0 30px rgba(244,185,66,.2);position:relative}
 /*
- * The selected card's pulsing glow.
- *
- * Previously `animation:neon-pulse` animated box-shadow directly. Box shadows
- * cannot be composited on the GPU, so every frame forced a full repaint of the
- * card - visible as a permanently flashing region under Paint flashing, on an
- * otherwise idle page, for as long as anything was selected.
- *
- * The existing ::before already carries a glow shadow for hover, so the pulse
- * now just animates that element's opacity. Opacity is composited, so the
- * browser can run this without repainting the card. ::after is left alone - it
- * belongs to the s-rank shimmer and a selected S-rank card needs both.
+ * The selected card's inner ring. It lives on ::before because the card sets
+ * `overflow:hidden`, which would clip an outer glow; an inset shadow is safe.
+ * ::after is left alone - it belongs to the s-rank shimmer.
  */
-/*
- * The selected card's pulsing glow.
- *
- * Animating box-shadow (the original `neon-pulse`) cannot be composited, so it
- * forced a full repaint of the card every frame - permanently, for whichever
- * card was selected. Animating opacity instead lets the GPU handle it.
- *
- * The glow needs its own layer rather than reusing ::before: ::before is inset
- * to the card edges and the card sets `overflow:hidden`, so an outer glow drawn
- * there is clipped away entirely. The inset glow below sits inside the card and
- * is therefore safe from that clipping.
- */
-.build-card.selected::before,.agent-card.selected::before{box-shadow:inset 0 0 0 2px rgba(255,215,0,.9),inset 0 0 14px rgba(244,185,66,.5);transition:none;animation:glow-fade 2s ease-in-out infinite;will-change:opacity;z-index:4}
-/* Hovering a selected card keeps the pulse rather than pinning opacity to 1. */
-.build-card.selected:hover::before,.agent-card.selected:hover::before{animation:glow-fade 2s ease-in-out infinite}
-@keyframes glow-fade{0%,100%{opacity:.4}50%{opacity:1}}
+.build-card.selected::before,.agent-card.selected::before{box-shadow:inset 0 0 0 2px rgba(255,215,0,.9),inset 0 0 14px rgba(244,185,66,.5);transition:none;opacity:1;z-index:4}
 .build-card.selected.a-rank,.agent-card.selected.a-rank{border-color:#A78BFA;box-shadow:0 0 20px rgba(139,92,246,.6),0 0 40px rgba(167,139,250,.5),inset 0 0 30px rgba(139,92,246,.2)}.build-card.selected.a-rank::before,.agent-card.selected.a-rank::before{box-shadow:inset 0 0 20px rgba(139,92,246,.2),0 0 15px rgba(167,139,250,.3)}
 .build-card.selected.b-rank{border-color:#60A5FA;box-shadow:0 0 20px rgba(77,150,255,.6),0 0 40px rgba(96,165,250,.5),inset 0 0 30px rgba(77,150,255,.2)}.build-card.selected.b-rank::before{box-shadow:inset 0 0 20px rgba(77,150,255,.2),0 0 15px rgba(96,165,250,.3)}
 .build-card .delete-btn,.agent-card .delete-btn,.build-card:hover .delete-btn,.agent-card:hover .delete-btn{opacity:0}
@@ -530,10 +497,9 @@
 .modal-overlay.is-covered{background:transparent}
 .modal-content{background:rgba(26,26,26,.95);border-radius:12px;width:90%;max-width:900px;max-height:90vh;overflow:hidden;box-shadow:0 8px 32px rgba(244,185,66,.3),0 0 60px rgba(244,185,66,.15),inset 0 1px 0 rgba(244,185,66,.1);border:1px solid rgba(244,185,66,.2);position:relative}
 .modal-header{display:flex;justify-content:space-between;align-items:center;padding:20px;border-bottom:2px solid #151515;position:relative}
-.modal-header::before{content:'';position:absolute;top:-1px;left:-1px;width:24px;height:24px;border:3px solid rgba(244,185,66,.6);border-right:0;border-bottom:0;border-radius:12px 0 0 0;animation:corner-glow 2s ease-in-out infinite}
-.modal-header::after{content:'';position:absolute;top:-1px;right:-1px;width:24px;height:24px;border:3px solid rgba(244,185,66,.6);border-left:0;border-bottom:0;border-radius:0 12px 0 0;animation:corner-glow 2s ease-in-out infinite;animation-delay:.5s}
+.modal-header::before{content:'';position:absolute;top:-1px;left:-1px;width:24px;height:24px;border:3px solid rgba(244,185,66,.6);border-right:0;border-bottom:0;border-radius:12px 0 0 0}
+.modal-header::after{content:'';position:absolute;top:-1px;right:-1px;width:24px;height:24px;border:3px solid rgba(244,185,66,.6);border-left:0;border-bottom:0;border-radius:0 12px 0 0}
 .modal-header h2{color:var(--gold);margin:0;text-shadow:0 0 10px rgba(244,185,66,.5)}
-@keyframes corner-glow{0%,100%{opacity:.4;filter:drop-shadow(0 0 2px rgba(244,185,66,.3))}50%{opacity:.8;filter:drop-shadow(0 0 6px rgba(244,185,66,.6))}}
 .modal-body{padding:20px;max-height:calc(90vh - 140px);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .modal-body p{color:var(--light);margin-bottom:15px}
 .agent-picker-controls,.disc-picker-controls{display:flex;gap:15px;margin-bottom:20px;padding:15px;background:#151515;border-radius:8px;flex-wrap:wrap}
@@ -566,8 +532,7 @@
 .disc-slot:not(.equipped):hover{border-color:#ff6b6b;background:rgba(255,107,107,.1);box-shadow:0 4px 12px rgba(255,107,107,.3)}
 @keyframes p{0%,100%{border-color:#ff6b6b;box-shadow:0 0 0 rgba(255,107,107,.4)}50%{border-color:#ff8787;box-shadow:0 0 15px rgba(255,107,107,.4)}}
 .empty-disc-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:180px;color:#ff8787;padding:20px;gap:8px}
-.empty-disc-slot::before{content:'⚠';font-size:2.5em;opacity:.8;animation:i 2s ease-in-out infinite}
-@keyframes i{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.1);opacity:1}}
+.empty-disc-slot::before{content:'⚠';font-size:2.5em;opacity:.8}
 .empty-disc-slot .slot-number{font-size:1.5em;font-weight:bold;margin-bottom:4px;color:#ff6b6b}
 .empty-disc-slot .slot-label{font-size:.85em;text-transform:uppercase;letter-spacing:1px;color:#ff8787;font-weight:600}
 .disc-card{padding:12px;height:100%;display:flex;flex-direction:column}
@@ -578,8 +543,7 @@
 .compare-btn-inline:hover{background:var(--gold);color:var(--bg);transform:scale(1.05)}
 .compare-icon{width:16px;height:16px;object-fit:contain;filter:brightness(0) saturate(100%) invert(77%) sepia(55%) saturate(464%) hue-rotate(358deg) brightness(98%) contrast(91%)}
 .compare-btn-inline:hover .compare-icon{filter:brightness(0) saturate(100%) invert(8%) sepia(8%) saturate(1167%) hue-rotate(169deg) brightness(94%) contrast(93%)}
-.validation-warning-icon{font-size:1.2em;color:#FFC107;cursor:help;flex-shrink:0;filter:drop-shadow(0 0 2px rgba(255,193,7,.6));animation:pulse-warning 2s ease-in-out infinite}
-@keyframes pulse-warning{0%,100%{opacity:.8}50%{opacity:1}}
+.validation-warning-icon{font-size:1.2em;color:#FFC107;cursor:help;flex-shrink:0;filter:drop-shadow(0 0 2px rgba(255,193,7,.6))}
 .disc-slot-number{background:var(--bg);padding:4px 8px;border-radius:4px;font-weight:bold;font-size:.85em}
 .disc-enable-checkbox{display:flex;align-items:center;cursor:pointer;flex-shrink:0}
 .disc-enable-checkbox input[type="checkbox"]{width:14px;height:14px;cursor:pointer;accent-color:var(--gold);opacity:.7;transition:opacity .2s}
@@ -839,7 +803,7 @@
   /* New: Mobile optimizations for build badges on small screens */
   .build-badges{gap:2px;padding:0 3px 2px 3px}.build-element-badge,.build-specialty-badge{width:14px;height:14px}
   /* New: Important Assumptions button on small screens */
-  .assumptions-notice{padding:14px;gap:10px;font-size:0.95em}.btn-acknowledge{padding:8px 20px;font-size:0.9em}  .notice-icon{font-size:1.6em}
+  .assumptions-notice{padding:14px;gap:10px;font-size:0.95em}.btn-acknowledge{padding:8px 20px;font-size:0.9em}
   /* New: Delete button on small screens - removed, using more specific rules below */
   /* Mobile: Reduce backdrop-filter blur on small screens for better performance */
   .wengine-details,.delete-btn,.btn-acknowledge{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -1041,7 +1005,7 @@
 .import-uid-group{display:flex;gap:10px;align-items:center}
 .uid-history-container{position:relative}
 .uid-history-toggle{padding:8px 12px !important;min-width:auto}
-.history-icon{font-size:0.9em}
+.history-icon{display:flex}
 .uid-history-dropdown-main{position:absolute;top:100%;left:0;margin-top:8px;background:var(--card);border:2px solid var(--gold);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.5);z-index:1000;min-width:250px;max-width:300px;overflow:hidden}
 .uid-history-header{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;background:var(--bg);border-bottom:1px solid var(--bord);color:var(--gold);font-weight:600;font-size:0.95em}
 .clear-history-btn{background:transparent;border:none;color:var(--red);cursor:pointer;font-size:0.9em;padding:4px 8px;border-radius:4px;transition:border-color .2s,transform .2s,box-shadow .2s,opacity .2s,background-color .2s}
@@ -2099,9 +2063,7 @@
   }
 }
 
-/* ===========================
-   Disc Loadouts Modal Styles
-   =========================== */
+/* Disc Loadouts Modal Styles */
 
 .loadouts-modal-content {
   max-width: 1200px;
@@ -3307,5 +3269,27 @@
 @media (hover: none) and (pointer: coarse) {
   [data-tooltip]::after {
     display: none;
+  }
+}
+
+/* Mobile: the UID history dropdown opened rightward from the toggle's left
+   edge and ran off screen. Center it under the toggle and cap it to the
+   viewport instead. */
+@media (max-width: 768px) {
+  .uid-history-dropdown-main {
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 0;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+  }
+  .uid-history-header {
+    gap: 16px;
+    white-space: nowrap;
+  }
+  .uid-history-item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
