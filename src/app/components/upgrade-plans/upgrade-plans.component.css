@@ -128,7 +128,7 @@
 
 .stat-name{color:var(--txt);font-weight:500;font-size:.9em}
 
-.stat-status{font-size:.85em;font-weight:600}
+.stat-status{font-size:.85em;font-weight:600;display:inline-flex;align-items:center;gap:3px}
 
 .main-stat-item.acceptable .stat-status{color:var(--green)}
 

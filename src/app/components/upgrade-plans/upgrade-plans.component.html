@@ -147,9 +147,14 @@
               (click)="toggleMainStatPreference(slot, stat)"
             >
               <span class="stat-name">{{ formatStatName(stat) }}</span>
-              <span class="stat-status">
-                {{ getMainStatPreference(slot, stat) === 'Acceptable' ? '✓ OK' : '✗ Bad' }}
+              <span class="stat-status" *ngIf="getMainStatPreference(slot, stat) === 'Acceptable'; else badStatus">
+                <ng-icon name="phosphorCheckBold" aria-hidden="true"></ng-icon> OK
               </span>
+              <ng-template #badStatus>
+                <span class="stat-status">
+                  <ng-icon name="phosphorXBold" aria-hidden="true"></ng-icon> Bad
+                </span>
+              </ng-template>
             </div>
           </div>
         </div>
