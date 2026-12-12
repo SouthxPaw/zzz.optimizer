@@ -1,5 +1,5 @@
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorArrowUpBold, phosphorCaretDownBold, phosphorCaretRightBold, phosphorDotsSixVerticalBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
+import { phosphorArrowUpBold, phosphorCaretDownBold, phosphorCaretRightBold, phosphorCheckBold, phosphorDotsSixVerticalBold, phosphorPaletteBold, phosphorWarningBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
 import {
   Component,
   OnInit,
@@ -93,7 +93,7 @@ interface MindscapeData {
     UpgradePlansComponent,
     DiscSetPickerComponent,
   ],
-  viewProviders: [provideIcons({ phosphorArrowUpBold, phosphorCaretDownBold, phosphorCaretRightBold, phosphorDotsSixVerticalBold, phosphorXBold })],
+  viewProviders: [provideIcons({ phosphorArrowUpBold, phosphorCaretDownBold, phosphorCaretRightBold, phosphorCheckBold, phosphorDotsSixVerticalBold, phosphorPaletteBold, phosphorWarningBold, phosphorXBold })],
   templateUrl: './character-tab.component.html',
   styleUrls: ['./character-tab.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -254,7 +254,6 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
   wengineSearchTerm = '';
   wengineSpecialtyFilter = '';
   wengineRarityFilter = '';
-  wengineSortBy = 'name';
 
   // Agent picker filters (multi-select for desktop)
   agentElementFilters: Set<string> = new Set();
@@ -1093,7 +1092,7 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
   }
 
   getFilteredWEngines(): WEngine[] {
-    const filterKey = `${this.referenceWEngines.length}|${this.wengineSpecialtyFilter}|${this.wengineRarityFilter}|${this.debouncedWEngineSearch}|${this.wengineSortBy}`;
+    const filterKey = `${this.referenceWEngines.length}|${this.wengineSpecialtyFilter}|${this.wengineRarityFilter}|${this.debouncedWEngineSearch}`;
     if (this.cachedFilteredWEngines && this.lastWEngineFilterKey === filterKey) {
       return this.cachedFilteredWEngines;
     }
@@ -1117,30 +1116,10 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
       return true;
     });
 
-    this.cachedFilteredWEngines = this.sortWEngines(filtered);
+    // filter() already returned a fresh array, so sorting in place is safe.
+    this.cachedFilteredWEngines = filtered.sort((a, b) => a.name.localeCompare(b.name));
     this.lastWEngineFilterKey = filterKey;
     return this.cachedFilteredWEngines;
-  }
-
-  sortWEngines(wengines: WEngine[]): WEngine[] {
-    const sorted = [...wengines];
-
-    switch (this.wengineSortBy) {
-      case 'name':
-        sorted.sort((a, b) => a.name.localeCompare(b.name));
-        break;
-      case 'rarity':
-        sorted.sort((a, b) => {
-          const rarityOrder: { [key: string]: number } = { S: 2, A: 1, B: 0 };
-          return (rarityOrder[b.rarity] || 0) - (rarityOrder[a.rarity] || 0);
-        });
-        break;
-      case 'atk':
-        sorted.sort((a, b) => (b.baseAtk || 0) - (a.baseAtk || 0));
-        break;
-    }
-
-    return sorted;
   }
 
   isWEngineSpecialtyMatch(): boolean {

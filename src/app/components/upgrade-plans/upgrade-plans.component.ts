@@ -1,5 +1,5 @@
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { phosphorCopyBold, phosphorTrashBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
+import { phosphorCheckBold, phosphorCopyBold, phosphorTrashBold, phosphorXBold } from '@ng-icons/phosphor-icons/bold';
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,7 +17,7 @@ import { MAIN_STAT_BY_SLOT } from '../../constants/main-stat-possibilities';
   selector: 'app-upgrade-plans',
   standalone: true,
   imports: [NgIcon, CommonModule, FormsModule],
-  viewProviders: [provideIcons({ phosphorCopyBold, phosphorTrashBold, phosphorXBold })],
+  viewProviders: [provideIcons({ phosphorCheckBold, phosphorCopyBold, phosphorTrashBold, phosphorXBold })],
   templateUrl: './upgrade-plans.component.html',
   styleUrls: ['./upgrade-plans.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
