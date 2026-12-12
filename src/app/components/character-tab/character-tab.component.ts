@@ -140,7 +140,8 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
 
   // Disc Loadout modal state
   showLoadoutsModal = false;
-  agentLoadouts: DiscLoadout[] = [];
+  loadouts: DiscLoadout[] = [];
+  readonly maxLoadouts: number;
 
   // Mobile responsiveness
   @ViewChild('buildHeader', { read: ElementRef }) buildHeader?: ElementRef;
@@ -354,6 +355,8 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     private dbService: DbService,
     private injector: Injector,
   ) {
+    this.maxLoadouts = this.discLoadoutService.MAX_LOADOUTS;
+
     // Load mindscape data
     this.loadMindscapeData();
   }
@@ -4691,8 +4694,8 @@ async generateShareImage() {
       return;
     }
 
-    // Load loadouts for current agent
-    this.agentLoadouts = this.discLoadoutService.getLoadoutsByAgentId(this.selectedBuild.agentId);
+    // Loadouts are shared across all agents
+    this.loadouts = this.discLoadoutService.getAllLoadouts();
     this.selectedLoadoutForPreview = null;
     this.loadoutPreviewStats = null;
     this.loadoutValidation = null;
@@ -4757,9 +4760,9 @@ async generateShareImage() {
     }
     this.errorFields.delete('newLoadoutName');
 
-    // Check if agent has reached max loadouts
-    if (!this.discLoadoutService.canAddLoadout(this.selectedBuild.agentId)) {
-      this.notificationService.warning('Maximum of 5 loadouts per agent reached. Please delete an existing loadout first.');
+    // Check if the shared loadout list is full
+    if (!this.discLoadoutService.canAddLoadout()) {
+      this.notificationService.warning(`Maximum of ${this.discLoadoutService.MAX_LOADOUTS} loadouts reached. Please delete an existing loadout first.`);
       return;
     }
 
@@ -4773,13 +4776,12 @@ async generateShareImage() {
     // Save the loadout
     const loadout = this.discLoadoutService.saveLoadout(
       this.newLoadoutName,
-      this.selectedBuild.agentId,
       equippedDiscs
     );
 
     if (loadout) {
       // Refresh the loadout list
-      this.agentLoadouts = this.discLoadoutService.getLoadoutsByAgentId(this.selectedBuild.agentId);
+      this.loadouts = this.discLoadoutService.getAllLoadouts();
       this.newLoadoutName = '';
       this.showSaveCurrentForm = false;
       this.loadoutSetCountCache.clear(); // Clear cache when loadouts change
@@ -4895,9 +4897,9 @@ async generateShareImage() {
     }
     this.errorFields.delete('newLoadoutName');
 
-    // Check if agent has reached max loadouts
-    if (!this.discLoadoutService.canAddLoadout(this.selectedBuild.agentId)) {
-      this.notificationService.warning('Maximum of 5 loadouts per agent reached. Please delete an existing loadout first.');
+    // Check if the shared loadout list is full
+    if (!this.discLoadoutService.canAddLoadout()) {
+      this.notificationService.warning(`Maximum of ${this.discLoadoutService.MAX_LOADOUTS} loadouts reached. Please delete an existing loadout first.`);
       return;
     }
 
@@ -4910,13 +4912,12 @@ async generateShareImage() {
     // Save the loadout
     const loadout = this.discLoadoutService.saveLoadout(
       this.newLoadoutName,
-      this.selectedBuild.agentId,
       this.newLoadoutDiscs
     );
 
     if (loadout) {
       // Refresh the loadout list
-      this.agentLoadouts = this.discLoadoutService.getLoadoutsByAgentId(this.selectedBuild.agentId);
+      this.loadouts = this.discLoadoutService.getAllLoadouts();
       this.newLoadoutName = '';
       this.newLoadoutDiscs = {};
       this.showCreateEmptyForm = false;
@@ -5059,9 +5060,7 @@ async generateShareImage() {
 
     if (success) {
       // Refresh the loadout list
-      if (this.selectedBuild) {
-        this.agentLoadouts = this.discLoadoutService.getLoadoutsByAgentId(this.selectedBuild.agentId);
-      }
+      this.loadouts = this.discLoadoutService.getAllLoadouts();
 
       // Clear preview if this was the previewed loadout
       if (this.selectedLoadoutForPreview?.id === loadout.id) {
@@ -5108,13 +5107,13 @@ async generateShareImage() {
   }
 
   /**
-   * Get remaining loadout slots for current agent
+   * Get remaining loadout slots
    */
   getRemainingLoadoutSlots(): number {
     if (!this.selectedBuild) {
       return 0;
     }
-    return this.discLoadoutService.getRemainingSlots(this.selectedBuild.agentId);
+    return this.discLoadoutService.getRemainingSlots();
   }
 
   /**
@@ -5124,6 +5123,6 @@ async generateShareImage() {
     if (!this.selectedBuild) {
       return false;
     }
-    return this.discLoadoutService.canAddLoadout(this.selectedBuild.agentId);
+    return this.discLoadoutService.canAddLoadout();
   }
 }

@@ -2197,10 +2197,10 @@
 
         <div class="loadout-limit-info">
           <span *ngIf="canAddMoreLoadouts()">
-            {{ getRemainingLoadoutSlots() }} slot(s) remaining (max 5 per agent)
+            {{ getRemainingLoadoutSlots() }} slot(s) remaining. Loadouts are shared across all agents.
           </span>
           <span *ngIf="!canAddMoreLoadouts()" class="limit-reached">
-            Maximum loadouts reached (5/5). Delete a loadout to save a new one.
+            Maximum loadouts reached ({{ loadouts.length }}/{{ maxLoadouts }}). Delete a loadout to save a new one.
           </span>
         </div>
 
@@ -2329,18 +2329,18 @@
 
         <!-- Saved Loadouts Section -->
         <div class="saved-loadouts-section">
-          <h3>Saved Loadouts ({{ agentLoadouts.length }}/5)</h3>
+          <h3>Saved Loadouts ({{ loadouts.length }}/{{ maxLoadouts }})</h3>
 
           <!-- Empty State -->
-          <div *ngIf="agentLoadouts.length === 0" class="empty-loadouts-state">
+          <div *ngIf="loadouts.length === 0" class="empty-loadouts-state">
             <p>No saved loadouts yet.</p>
             <p>Equip discs and save your first configuration above!</p>
           </div>
 
           <!-- Loadouts Grid -->
-          <div *ngIf="agentLoadouts.length > 0" class="loadouts-grid">
+          <div *ngIf="loadouts.length > 0" class="loadouts-grid">
             <div
-              *ngFor="let loadout of agentLoadouts; trackBy: trackByLoadoutId"
+              *ngFor="let loadout of loadouts; trackBy: trackByLoadoutId"
               class="loadout-card"
               [class.selected]="selectedLoadoutForPreview?.id === loadout.id"
               (click)="previewLoadout(loadout)"

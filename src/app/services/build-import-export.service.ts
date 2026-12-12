@@ -133,15 +133,11 @@ export class BuildImportExportService {
 
       // Import loadouts (if present in the export file)
       let loadoutsImported = 0;
+      let loadoutsSkipped = 0;
       if (migratedData.loadouts && migratedData.loadouts.length > 0) {
-        for (const loadout of migratedData.loadouts) {
-          try {
-            this.discLoadoutService.importLoadout(loadout);
-            loadoutsImported++;
-          } catch (error) {
-            console.warn('Failed to import loadout:', loadout, error);
-          }
-        }
+        const result = this.discLoadoutService.importLoadoutList(migratedData.loadouts);
+        loadoutsImported = result.imported;
+        loadoutsSkipped = result.skipped;
       }
 
       // Recalculate every imported build against current reference data.
@@ -163,10 +159,13 @@ export class BuildImportExportService {
         : '';
 
       const loadoutMessage = loadoutsImported > 0 ? `, ${loadoutsImported} loadouts` : '';
+      const skippedMessage = loadoutsSkipped > 0
+        ? `. ${loadoutsSkipped} loadout(s) skipped: the ${this.discLoadoutService.MAX_LOADOUTS}-loadout limit was reached`
+        : '';
 
       return {
         success: true,
-        message: `Successfully imported ${buildsImported} builds, ${discsImported} discs${loadoutMessage}${versionWarning}`,
+        message: `Successfully imported ${buildsImported} builds, ${discsImported} discs${loadoutMessage}${versionWarning}${skippedMessage}`,
         buildsImported,
         discsImported,
         loadoutsImported
@@ -294,11 +293,14 @@ export class BuildImportExportService {
         if (!loadout.name) {
           return { valid: false, message: `Loadout at index ${i} missing required field: name` };
         }
-        if (!loadout.agentId) {
-          return { valid: false, message: `Loadout at index ${i} missing required field: agentId` };
-        }
-        if (!loadout.equippedDiscs) {
+        if (!loadout.equippedDiscs || typeof loadout.equippedDiscs !== 'object' || Array.isArray(loadout.equippedDiscs)) {
           return { valid: false, message: `Loadout at index ${i} missing required field: equippedDiscs` };
+        }
+        // Each slot must hold a disc; the modal reads uid and set from every one
+        for (const disc of Object.values(loadout.equippedDiscs) as any[]) {
+          if (!disc || typeof disc !== 'object' || !disc.uid || !disc.set) {
+            return { valid: false, message: `Loadout at index ${i} has an invalid disc` };
+          }
         }
       }
     }
