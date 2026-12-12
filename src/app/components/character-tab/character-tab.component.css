@@ -452,6 +452,12 @@
 .compare-btn{top:8px;right:40px;width:24px;height:24px;font-size:1em;font-weight:bold;line-height:1;padding:0;background:#4a90e2}
 .delete-btn:hover{background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.08)),linear-gradient(135deg,rgba(244,185,66,.3),rgba(0,217,255,.3)),rgba(40,40,40,.95);transform:scale(1.05);box-shadow:0 6px 16px rgba(244,185,66,.4),inset 0 1px 1px rgba(255,255,255,.4),0 0 20px rgba(244,185,66,.3);border-color:var(--gold)}
 .unequip-btn:hover{background:#c00}
+.unequip-btn:focus-visible{opacity:1}
+/* Touch screens and narrow windows: hover can't reveal the corner X there, and at
+   44px it would cover the score badge, so it sits visibly at the end of the disc
+   header instead. The negative margin keeps the bigger tap target from making the
+   header row taller. */
+@media (hover: none) and (pointer: coarse), (max-width: 768px){.unequip-btn{position:static;flex-shrink:0;width:36px;height:36px;margin:-7px -7px -7px 0;border-radius:4px;opacity:1}}
 .compare-btn:hover{background:#357abd;transform:scale(1.1)}
 .agent-info{background:rgba(15,52,96,.6);padding:8px;display:flex;flex-direction:column;align-items:center;font-size:.85em;gap:4px}
 .agent-info .agent-name{color:var(--gold);font-size:.95em;margin-bottom:4px;text-shadow:none}
@@ -528,11 +534,10 @@
 .disc-slot{background:linear-gradient(135deg,rgba(255,255,255,.05) 0%,rgba(255,255,255,.02) 50%,rgba(255,255,255,.05) 100%),linear-gradient(135deg,rgba(244,185,66,.15),rgba(0,217,255,.15)),rgba(21,21,21,.6);border-radius:8px;border:1px solid rgba(255,255,255,.2);cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s,opacity .15s,background-color .15s;position:relative;min-height:180px;box-shadow:0 8px 32px rgba(0,0,0,.5),inset 0 -1px 1px rgba(0,0,0,.25)}
 .disc-slot:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 4px 8px rgba(0,217,255,.2),0 0 20px rgba(244,185,66,.3)}
 .disc-slot.equipped{border-color:var(--gold);box-shadow:0 2px 4px rgba(0,0,0,.3),0 0 15px rgba(244,185,66,.25)}
-.disc-slot:not(.equipped){border:2px dashed #ff6b6b;background:rgba(255,107,107,.05);animation:p 2s ease-in-out infinite}
+.disc-slot:not(.equipped){border:2px dashed #ff6b6b;background:rgba(255,107,107,.05)}
 .disc-slot:not(.equipped):hover{border-color:#ff6b6b;background:rgba(255,107,107,.1);box-shadow:0 4px 12px rgba(255,107,107,.3)}
-@keyframes p{0%,100%{border-color:#ff6b6b;box-shadow:0 0 0 rgba(255,107,107,.4)}50%{border-color:#ff8787;box-shadow:0 0 15px rgba(255,107,107,.4)}}
 .empty-disc-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:180px;color:#ff8787;padding:20px;gap:8px}
-.empty-disc-slot::before{content:'⚠';font-size:2.5em;opacity:.8}
+.empty-disc-slot .slot-warning{--ng-icon__size:2.5em;opacity:.8}
 .empty-disc-slot .slot-number{font-size:1.5em;font-weight:bold;margin-bottom:4px;color:#ff6b6b}
 .empty-disc-slot .slot-label{font-size:.85em;text-transform:uppercase;letter-spacing:1px;color:#ff8787;font-weight:600}
 .disc-card{padding:12px;height:100%;display:flex;flex-direction:column}
@@ -886,6 +891,7 @@
 .effect-match,.effect-note{color:#4ade80;font-size:.85em;font-weight:500;margin:0}
 .effect-match{margin-bottom:8px}
 .effect-mismatch{color:#fbbf24;font-size:.85em;font-weight:500;margin:0}
+.effect-match ng-icon,.effect-note ng-icon,.effect-mismatch ng-icon{vertical-align:-.125em;margin-right:2px}
 .bonus-stat{color:#ffd700;font-size:.9em;margin:4px 0;padding-left:16px}
 .mindscape-active-effect{background:rgba(156,39,176,.15);border-left-color:#9c27b0;margin-bottom:20px}
 .mindscape-active-effect h4{color:#e1bee7}
@@ -1251,7 +1257,9 @@
   justify-content: center;
   font-size: 16px;
   line-height: 1;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  color: #fff;
+  /* text-shadow doesn't reach the SVG icon, so outline it with a filter. */
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
 }
 
 .hex-input {
@@ -1677,13 +1685,6 @@
   }
 
   /* Increase touch targets for mobile - REMOVED, using smaller buttons above */
-
-  .unequip-btn {
-    min-width: 44px;
-    min-height: 44px;
-    width: 44px;
-    height: 44px;
-  }
 
   .compare-btn {
     min-width: 44px;

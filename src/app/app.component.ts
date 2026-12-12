@@ -11,7 +11,6 @@ import { UpdateNotificationComponent } from './components/update-notification/up
 import { AppInitService } from './services/app-init.service';
 import { LoadingService } from './services/loading.service';
 import { SwUpdateService } from './services/sw-update.service';
-import { SeoService } from './services/seo.service';
 import { routeAnimations } from './animations/route-animations';
 import { AnniversaryService } from './services/anniversary.service';
 
@@ -32,7 +31,6 @@ export class AppComponent implements OnInit, OnDestroy {
     private appInit: AppInitService,
     private loadingService: LoadingService,
     private swUpdate: SwUpdateService,
-    private seo: SeoService,
     private contexts: ChildrenOutletContexts,
     private anniversary: AnniversaryService
   ) {}
@@ -42,9 +40,6 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
-    // Initialize SEO structured data
-    this.seo.addStructuredData();
-
     // Initialize Service Worker update checking (clears caches on version change)
     await this.swUpdate.init();
 

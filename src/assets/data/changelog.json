@@ -1,6 +1,22 @@
 {
   "versions": [
     {
+      "version": "7.1.22",
+      "date": "2026-12-12",
+      "features": [],
+      "fixes": [
+        "On phones and tablets, the X for unequipping a disc is now always visible at the end of the disc's top row.",
+        "Removed the Sort By menu from the W-Engine picker"
+      ],
+      "improvements": [
+        "Empty disc slots now show a warning icon instead of pulsing",
+        "Replaced icons, like the checkmarks in the W-Engine panel, the OK and Bad labels in Upgrade Plans, and the palette on the share card's custom color",
+        "Stat names and labels no longer end in colons",
+        "On phones, the buttons in the update notification are now stacked instead of squeezed side by side",
+        "Updated the site's framework with the latest security fixes"
+      ]
+    },
+    {
       "version": "7.1.21",
       "date": "2026-12-11",
       "features": [],
