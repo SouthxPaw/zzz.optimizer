@@ -90,6 +90,51 @@ describe('BuildService disc persistence', () => {
     localStorage.clear();
   });
 
+  describe('reloading', () => {
+    let current: AgentBuild[];
+
+    function watch(svc: BuildService): void {
+      svc.builds$.subscribe(b => (current = b));
+    }
+
+    it('reports success when builds load', async () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([storedBuild()]));
+      service = makeService();
+      watch(service);
+
+      expect(await service.loadBuilds()).toBeTrue();
+      expect(current.map(b => b.id)).toEqual(['build-1']);
+    });
+
+    it('reports failure when stored builds cannot be read', async () => {
+      service = makeService();
+      localStorage.setItem(STORAGE_KEY, '{ not json');
+
+      expect(await service.loadBuilds()).toBeFalse();
+    });
+
+    it('keeps the builds on screen when a reload fails', async () => {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([storedBuild()]));
+      service = makeService();
+      watch(service);
+      await service.loadBuilds();
+
+      localStorage.setItem(STORAGE_KEY, '{ not json');
+      await service.loadBuilds();
+
+      expect(current.map(b => b.id)).toEqual(['build-1']);
+    });
+
+    it('starts with no builds when storage cannot be read at startup', async () => {
+      localStorage.setItem(STORAGE_KEY, '{ not json');
+      service = makeService();
+      watch(service);
+      await service.loadBuilds();
+
+      expect(current).toEqual([]);
+    });
+  });
+
   describe('persisted shape', () => {
     it('writes a uid map for the equipped discs', async () => {
       const equipped = disc({ uid: 'abc' });

@@ -47,18 +47,21 @@ export class DiscLoadoutService {
   }
 
   /**
-   * Save loadouts to localStorage
+   * Save loadouts to localStorage. Returns false if the browser refused the
+   * write (storage full, or blocked in some private modes).
    */
-  private saveLoadouts(): void {
+  private saveLoadouts(): boolean {
     if (!isPlatformBrowser(this.platformId)) {
-      return;
+      return true;
     }
 
     try {
       const loadouts = this.loadoutsSubject.value;
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(loadouts));
+      return true;
     } catch (error) {
       console.error('[DiscLoadoutService] Error saving loadouts:', error);
+      return false;
     }
   }
 
@@ -173,8 +176,9 @@ export class DiscLoadoutService {
    * A loadout whose id already exists replaces it and does not count toward
    * the cap. New loadouts are added only while the list is under
    * MAX_LOADOUTS; the rest are skipped. Writes localStorage once.
+   * If that write fails, the list is left as it was and saved is false.
    */
-  importLoadoutList(incoming: DiscLoadout[]): { imported: number; skipped: number } {
+  importLoadoutList(incoming: DiscLoadout[]): { imported: number; skipped: number; saved: boolean } {
     const merged = [...this.loadoutsSubject.value];
     const indexById = new Map(merged.map((l, i) => [l.id, i]));
     let imported = 0;
@@ -197,11 +201,27 @@ export class DiscLoadoutService {
       imported++;
     }
 
-    if (imported > 0) {
-      this.loadoutsSubject.next(merged);
-      this.saveLoadouts();
+    if (imported === 0) {
+      return { imported, skipped, saved: true };
     }
-    return { imported, skipped };
+
+    const previous = this.loadoutsSubject.value;
+    this.loadoutsSubject.next(merged);
+    if (!this.saveLoadouts()) {
+      this.loadoutsSubject.next(previous);
+      return { imported: 0, skipped, saved: false };
+    }
+    return { imported, skipped, saved: true };
+  }
+
+  /**
+   * Put back an exact earlier list, ignoring the cap: used to undo a failed
+   * import, and a list from before the cap may hold more than MAX_LOADOUTS.
+   * Returns false if it could not be saved.
+   */
+  restoreLoadouts(loadouts: DiscLoadout[]): boolean {
+    this.loadoutsSubject.next([...loadouts]);
+    return this.saveLoadouts();
   }
 
   /**

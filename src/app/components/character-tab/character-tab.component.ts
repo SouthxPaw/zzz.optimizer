@@ -64,6 +64,7 @@ import type {
   ShareImageData,
 } from '../../services/canvas-share-image.service';
 import { getDiscValidationErrors, hasValidationErrors } from '../../utils/disc-validation';
+import { describeUidImportError, UidImportError, UID_IMPORT_MESSAGES } from '../../utils/uid-import-errors';
 import { fadeIn, scaleIn, fadeInUp, expandCollapse, fadeInFast, slideInRight } from '../../animations/route-animations';
 
 interface MindscapeData {
@@ -3958,6 +3959,20 @@ async generateShareImage() {
     this.saveUidHistory();
   }
 
+  /**
+   * Reload builds after a UID import has saved them. Returns false if they
+   * could not be read back, so the caller can say "saved but not shown"
+   * instead of reporting a failed save.
+   */
+  private async reloadBuildsAfterImport(): Promise<boolean> {
+    try {
+      return await this.buildService.loadBuilds();
+    } catch (error) {
+      console.error('Builds were imported but could not be reloaded:', error);
+      return false;
+    }
+  }
+
   async selectUidFromHistory(historyItem: { uid: string; username: string }) {
     this.showUidHistoryDropdown = false;
 
@@ -3973,7 +3988,7 @@ async generateShareImage() {
       );
 
       if (!enkaResult) {
-        throw new Error('No data received from provided UID');
+        throw new UidImportError(UID_IMPORT_MESSAGES.unreadable);
       }
 
       this.loadingService.hide();
@@ -4022,18 +4037,19 @@ async generateShareImage() {
               // The saved builds now reflect this UID.
               this.setOwningUid(historyItem.uid);
 
-              // Reload builds to show the imported data
-              await this.buildService.loadBuilds();
+              // Reload builds to show the imported data. Checked on its own:
+              // the builds are already saved, so a failure here must not be
+              // reported as a failed save.
+              if (!(await this.reloadBuildsAfterImport())) {
+                this.loadingService.hide();
+                this.showInfo('Builds imported', UID_IMPORT_MESSAGES.savedButNotShown);
+                return;
+              }
               this.loadingService.hide();
             } catch (error) {
               this.loadingService.hide();
               console.error('Import error:', error);
-              this.showInfo(
-                'Import failed',
-                error instanceof Error
-                  ? error.message
-                  : 'Failed to import builds'
-              );
+              this.showInfo('Import failed', describeUidImportError(error, 'save'));
             }
           },
           'Import',
@@ -4048,12 +4064,7 @@ async generateShareImage() {
     } catch (error) {
       this.loadingService.hide();
       console.error('Enka API error:', error);
-      this.showInfo(
-        'Import failed',
-        error instanceof Error
-          ? error.message
-          : 'Failed to fetch data from provided UID'
-      );
+      this.showInfo('Import failed', describeUidImportError(error, 'fetch'));
     }
   }
 
@@ -4273,7 +4284,7 @@ async generateShareImage() {
       );
 
       if (!enkaResult) {
-        throw new Error('No data received from provided UID');
+        throw new UidImportError(UID_IMPORT_MESSAGES.unreadable);
       }
 
       // Captured now: closeEnkaImportModal() clears this.enkaUid before the
@@ -4327,16 +4338,18 @@ async generateShareImage() {
               // The saved builds now reflect this UID.
               this.setOwningUid(importedUid);
 
-              // Reload builds to show the imported data
-              await this.buildService.loadBuilds();
+              // Reload builds to show the imported data. Checked on its own:
+              // the builds are already saved, so a failure here must not be
+              // reported as a failed save.
+              if (!(await this.reloadBuildsAfterImport())) {
+                this.showInfo('Builds imported', UID_IMPORT_MESSAGES.savedButNotShown);
+                return;
+              }
 
             } catch (error) {
               console.error('Import error:', error);
               // Re-open the Enka modal to show error
-              this.enkaImportError =
-                error instanceof Error
-                  ? error.message
-                  : 'Failed to import builds';
+              this.enkaImportError = describeUidImportError(error, 'save');
               this.openEnkaImportModal();
             }
           },
@@ -4369,10 +4382,7 @@ async generateShareImage() {
       }
     } catch (error) {
       console.error('Enka API error:', error);
-      this.enkaImportError =
-        error instanceof Error
-          ? error.message
-          : 'Failed to fetch data from provided UID';
+      this.enkaImportError = describeUidImportError(error, 'fetch');
       this.cdr.markForCheck();
     } finally {
       this.isImportingFromEnka = false;
@@ -4675,6 +4685,9 @@ async generateShareImage() {
 
     // Loadouts are shared across all agents
     this.loadouts = this.discLoadoutService.getAllLoadouts();
+    // An import can replace a loadout under the same id, so cached set
+    // summaries may be out of date
+    this.loadoutSetCountCache.clear();
     this.selectedLoadoutForPreview = null;
     this.loadoutPreviewStats = null;
     this.loadoutValidation = null;

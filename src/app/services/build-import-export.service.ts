@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { BuildService, AgentBuild } from './build.service';
 import { DiscService } from './disc.service';
 import { DiscLoadoutService } from './disc-loadout.service';
@@ -11,18 +12,30 @@ export interface ExportData {
   builds: AgentBuild[];
   discs: Disc[];
   loadouts?: DiscLoadout[]; // Optional for backwards compatibility
+  checksum?: string; // From 3.1 on; absent in older exports
+}
+
+/** The user's data as it was just before a replace import cleared it. */
+interface ImportSnapshot {
+  builds: AgentBuild[];
+  discs: Disc[];
+  loadouts: DiscLoadout[];
+  /** Clearing builds also clears the selection, so it is put back too */
+  selectedBuildId: string | null;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class BuildImportExportService {
-  private readonly EXPORT_VERSION = '3.0';  // Updated for disc loadouts
+  private readonly EXPORT_VERSION = '3.1';
 
   // Version history:
   // 1.0 - Initial version (basic builds and discs)
   // 2.0 - Added W-Engine refinement properties, mindscape effects, icons
   // 3.0 - Added disc loadouts support
+  // 3.1 - Loadouts shared across agents; export carries a checksum so an
+  //       edited or damaged file is refused on import
 
   constructor(
     private buildService: BuildService,
@@ -45,6 +58,9 @@ export class BuildImportExportService {
       discs: discs,
       loadouts: loadouts
     };
+
+    // checksum goes last, so stripping it on import leaves the same key order
+    exportData.checksum = this.computeChecksum(exportData);
 
     return JSON.stringify(exportData, null, 2);
   }
@@ -70,8 +86,23 @@ export class BuildImportExportService {
    * Import builds from JSON data
    */
   async importBuilds(jsonData: string, replaceExisting: boolean = false): Promise<{ success: boolean; message: string; buildsImported: number; discsImported: number; loadoutsImported: number }> {
+    // Set once a replace import has taken its copy and started deleting
+    let snapshot: ImportSnapshot | null = null;
+
     try {
       const data: ExportData = JSON.parse(jsonData);
+
+      // Files from 3.1 on carry a checksum: refuse one that was edited or damaged
+      const integrity = this.checkIntegrity(data);
+      if (!integrity.valid) {
+        return {
+          success: false,
+          message: `Invalid import file: ${integrity.message}`,
+          buildsImported: 0,
+          discsImported: 0,
+          loadoutsImported: 0
+        };
+      }
 
       // Validate data structure
       const validation = this.validateImportData(data);
@@ -102,31 +133,38 @@ export class BuildImportExportService {
       // Migrate data if from older version
       const migratedData = this.migrateData(data, fileVersion);
 
-      // If replacing, clear existing data
+      // If replacing, keep a copy of the current data first, so a save that
+      // fails partway through can be undone instead of leaving the user with
+      // their old data deleted and the new data only half written.
       if (replaceExisting) {
+        snapshot = await this.takeSnapshot();
         await this.buildService.clearAllBuilds();
         await this.discService.clearAllDiscs();
         this.discLoadoutService.clearAllLoadouts();
       }
 
-      // Import discs first (builds and loadouts reference them)
+      // Import discs first (builds and loadouts reference them), in one
+      // all-or-nothing batch. A disc you already have is overwritten with the
+      // file's version, the same way builds and loadouts with a matching id are.
       let discsImported = 0;
-      for (const disc of migratedData.discs) {
-        try {
-          await this.discService.addDisc(disc);
-          discsImported++;
-        } catch (error) {
-          console.warn('Failed to import disc:', disc, error);
-        }
+      let discsFailed = 0;
+      try {
+        await this.discService.importDiscs(migratedData.discs);
+        discsImported = migratedData.discs.length;
+      } catch (error) {
+        discsFailed = migratedData.discs.length;
+        console.warn('Failed to import discs:', error);
       }
 
       // Import builds
       let buildsImported = 0;
+      let buildsFailed = 0;
       for (const build of migratedData.builds) {
         try {
           await this.buildService.importBuild(build);
           buildsImported++;
         } catch (error) {
+          buildsFailed++;
           console.warn('Failed to import build:', build, error);
         }
       }
@@ -134,10 +172,41 @@ export class BuildImportExportService {
       // Import loadouts (if present in the export file)
       let loadoutsImported = 0;
       let loadoutsSkipped = 0;
+      let loadoutsFailed = false;
       if (migratedData.loadouts && migratedData.loadouts.length > 0) {
         const result = this.discLoadoutService.importLoadoutList(migratedData.loadouts);
         loadoutsImported = result.imported;
         loadoutsSkipped = result.skipped;
+        loadoutsFailed = !result.saved;
+      }
+
+      if (discsFailed > 0 || buildsFailed > 0 || loadoutsFailed) {
+        const failed = this.describeFailures(discsFailed, buildsFailed, loadoutsFailed);
+
+        if (snapshot) {
+          const restored = await this.restoreSnapshot(snapshot);
+          return {
+            success: false,
+            message: restored
+              ? `Import failed: ${failed} could not be saved, so nothing was changed and your previous data was restored. ` +
+                'Your browser storage may be full.'
+              : `Import failed: ${failed} could not be saved, and your previous data could not be fully restored. ` +
+                'Import your most recent backup file to get it back. Your browser storage may be full.',
+            buildsImported: 0,
+            discsImported: 0,
+            loadoutsImported: 0
+          };
+        }
+
+        // Merging deletes nothing, so the existing data is intact; say what is missing.
+        return {
+          success: false,
+          message: `Import only partly finished: ${failed} could not be saved. ` +
+            'Your existing data was kept. Your browser storage may be full.',
+          buildsImported,
+          discsImported,
+          loadoutsImported
+        };
       }
 
       // Recalculate every imported build against current reference data.
@@ -171,9 +240,13 @@ export class BuildImportExportService {
         loadoutsImported
       };
     } catch (error) {
+      const restored = snapshot ? await this.restoreSnapshot(snapshot) : true;
+      const reason = error instanceof Error ? error.message : 'Unknown error';
       return {
         success: false,
-        message: `Import failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        message: restored
+          ? `Import failed: ${reason}`
+          : `Import failed: ${reason}. Your previous data could not be fully restored; import your most recent backup file to get it back.`,
         buildsImported: 0,
         discsImported: 0,
         loadoutsImported: 0
@@ -181,11 +254,78 @@ export class BuildImportExportService {
     }
   }
 
+  /** Copy of the current data, taken before a replace import deletes it. */
+  private async takeSnapshot(): Promise<ImportSnapshot> {
+    const selected = await firstValueFrom(this.buildService.selectedBuild$);
+    return {
+      builds: [...await this.buildService.getAllBuilds()],
+      discs: [...await this.discService.getAllDiscs()],
+      loadouts: [...this.discLoadoutService.getAllLoadouts()],
+      selectedBuildId: selected?.id ?? null
+    };
+  }
+
+  /**
+   * Undo a failed replace import: clear whatever got written, then put the
+   * snapshot back. Returns false if any part of it could not be saved.
+   */
+  private async restoreSnapshot(snapshot: ImportSnapshot): Promise<boolean> {
+    let ok = true;
+    try {
+      await this.buildService.clearAllBuilds();
+      await this.discService.clearAllDiscs();
+    } catch (error) {
+      console.error('Restore: could not clear partial import:', error);
+      ok = false;
+    }
+
+    try {
+      await this.discService.importDiscs(snapshot.discs);
+    } catch (error) {
+      console.error('Restore: could not put back discs:', error);
+      ok = false;
+    }
+
+    for (const build of snapshot.builds) {
+      try {
+        await this.buildService.importBuild(build);
+      } catch (error) {
+        console.error('Restore: could not put back build:', build, error);
+        ok = false;
+      }
+    }
+
+    if (!this.discLoadoutService.restoreLoadouts(snapshot.loadouts)) {
+      ok = false;
+    }
+
+    if (snapshot.selectedBuildId) {
+      const builds = await this.buildService.getAllBuilds();
+      const selected = builds.find(b => b.id === snapshot.selectedBuildId);
+      if (selected) {
+        this.buildService.selectBuild(selected);
+      }
+    }
+
+    return ok;
+  }
+
+  /** "3 discs, 1 build and the loadouts" */
+  private describeFailures(discs: number, builds: number, loadouts: boolean): string {
+    const parts: string[] = [];
+    if (discs > 0) parts.push(`${discs} disc${discs === 1 ? '' : 's'}`);
+    if (builds > 0) parts.push(`${builds} build${builds === 1 ? '' : 's'}`);
+    if (loadouts) parts.push('the loadouts');
+    return parts.length > 1
+      ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+      : parts[0];
+  }
+
   /**
    * Check if the import file version is compatible with the current app version
    */
   private checkVersionCompatibility(fileVersion: string): { compatible: boolean; message: string } {
-    const supportedVersions = ['1.0', '2.0', '3.0'];  // List of versions we can import
+    const supportedVersions = ['1.0', '2.0', '3.0', '3.1'];  // List of versions we can import
 
     // Parse version numbers for comparison
     const parseVersion = (version: string): number => {
@@ -227,6 +367,51 @@ export class BuildImportExportService {
       compatible: true,
       message: 'Import file version matches current version'
     };
+  }
+
+  /**
+   * Check the file's checksum. Exports from before 3.1 have none and are
+   * accepted so existing backups still import; from 3.1 on it is required.
+   * This catches hand edits and damaged files. It is not tamper-proof: the
+   * app's code is public, so a determined person could recompute it.
+   */
+  private checkIntegrity(data: ExportData): { valid: boolean; message: string } {
+    if (!data || typeof data !== 'object') {
+      return { valid: false, message: 'File is not an export' };
+    }
+
+    const [major, minor] = String(data.version || '1.0').split('.').map(Number);
+    const needsChecksum = major > 3 || (major === 3 && (minor || 0) >= 1);
+    if (!needsChecksum) {
+      return { valid: true, message: 'Older export, no checksum' };
+    }
+
+    const { checksum, ...payload } = data;
+    if (typeof checksum !== 'string' || checksum !== this.computeChecksum(payload)) {
+      return {
+        valid: false,
+        message: 'The file was changed after it was exported or is damaged. Export it again from ZZZ Optimizer.'
+      };
+    }
+    return { valid: true, message: 'Checksum matches' };
+  }
+
+  /**
+   * 53-bit hash (cyrb53) of the export without its checksum. Synchronous and
+   * works without a secure context, unlike crypto.subtle.
+   */
+  private computeChecksum(payload: Omit<ExportData, 'checksum'>): string {
+    const text = JSON.stringify(payload);
+    let h1 = 0xdeadbeef;
+    let h2 = 0x41c6ce57;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
   }
 
   /**
@@ -287,10 +472,13 @@ export class BuildImportExportService {
     if (data.loadouts) {
       for (let i = 0; i < data.loadouts.length; i++) {
         const loadout = data.loadouts[i];
-        if (!loadout.id) {
+        if (!loadout || typeof loadout !== 'object') {
+          return { valid: false, message: `Loadout at index ${i} is not a loadout` };
+        }
+        if (!loadout.id || typeof loadout.id !== 'string') {
           return { valid: false, message: `Loadout at index ${i} missing required field: id` };
         }
-        if (!loadout.name) {
+        if (typeof loadout.name !== 'string' || loadout.name.trim().length === 0) {
           return { valid: false, message: `Loadout at index ${i} missing required field: name` };
         }
         if (!loadout.equippedDiscs || typeof loadout.equippedDiscs !== 'object' || Array.isArray(loadout.equippedDiscs)) {
