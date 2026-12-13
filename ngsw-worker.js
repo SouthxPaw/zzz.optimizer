@@ -524,7 +524,17 @@ ${error.stack}`;
       return false;
     }
     newRequestWithMetadata(url, options) {
-      return this.adapter.newRequest(url, { headers: options.headers });
+      const init = {
+        headers: options.headers,
+        redirect: options.redirect
+      };
+      if (options.credentials === "omit") {
+        init.credentials = "omit";
+      }
+      if (options.cache !== void 0) {
+        init.cache = options.cache;
+      }
+      return this.adapter.newRequest(url, init);
     }
     cacheBust(url) {
       return url + (url.indexOf("?") === -1 ? "?" : "&") + "ngsw-cache-bust=" + Math.random();
@@ -1069,7 +1079,7 @@ ${error.stack}`;
   };
 
   // bazel-out/darwin_arm64-fastbuild-ST-2d99d9656325/bin/packages/service-worker/worker/src/debug.js
-  var SW_VERSION = "19.2.18";
+  var SW_VERSION = "19.2.25";
   var DEBUG_LOG_BUFFER_SIZE = 100;
   var DebugHandler = class {
     constructor(driver, adapter2) {

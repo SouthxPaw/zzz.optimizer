@@ -1,6 +1,32 @@
 {
   "versions": [
     {
+      "version": "7.1.22",
+      "date": "2026-12-12",
+      "features": [
+        "Disc loadouts are no longer tied to one agent. Every loadout you save shows up on every agent, so you can try the same discs on anyone"
+      ],
+      "fixes": [
+        "On phones and tablets, the X for unequipping a disc is now always visible at the end of the disc's top row.",
+        "Removed the Sort By menu from the W-Engine picker",
+        "If an import with Replace existing turned on fails partway through, your previous builds, discs and loadouts are put back. Before, they could be lost",
+        "An import that only partly worked no longer says it was successful"
+      ],
+      "improvements": [
+        "You can now keep up to 50 loadouts in total, instead of 5 per agent. Loadouts you already have are all kept, even past 50",
+        "Importing a backup file now updates discs you already have with the version in the file, instead of skipping them",
+        "Importing a backup with Replace existing turned on is faster",
+        "Backup files that were edited or damaged after export are now refused instead of loading broken data. Older backup files still import as before",
+        "Profile imports are limited to 10 a minute, to keep the import service available for everyone",
+        "When importing from a UID fails, you now get a plain explanation of what went wrong and what to do, instead of an error code or technical message",
+        "Empty disc slots now show a warning icon instead of pulsing",
+        "Replaced icons, like the checkmarks in the W-Engine panel, the OK and Bad labels in Upgrade Plans, and the palette on the share card's custom color",
+        "Stat names and labels no longer end in colons",
+        "On phones, the buttons in the update notification are now stacked instead of squeezed side by side",
+        "Updated the site's framework with the latest security fixes"
+      ]
+    },
+    {
       "version": "7.1.21",
       "date": "2026-12-11",
       "features": [],
