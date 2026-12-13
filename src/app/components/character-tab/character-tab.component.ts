@@ -64,6 +64,7 @@ import type {
   ShareImageData,
 } from '../../services/canvas-share-image.service';
 import { getDiscValidationErrors, hasValidationErrors } from '../../utils/disc-validation';
+import { describeUidImportError, UidImportError, UID_IMPORT_MESSAGES } from '../../utils/uid-import-errors';
 import { fadeIn, scaleIn, fadeInUp, expandCollapse, fadeInFast, slideInRight } from '../../animations/route-animations';
 
 interface MindscapeData {
@@ -140,7 +141,8 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
 
   // Disc Loadout modal state
   showLoadoutsModal = false;
-  agentLoadouts: DiscLoadout[] = [];
+  loadouts: DiscLoadout[] = [];
+  readonly maxLoadouts: number;
 
   // Mobile responsiveness
   @ViewChild('buildHeader', { read: ElementRef }) buildHeader?: ElementRef;
@@ -353,6 +355,8 @@ export class CharacterTabComponent implements OnInit, OnDestroy {
     private dbService: DbService,
     private injector: Injector,
   ) {
+    this.maxLoadouts = this.discLoadoutService.MAX_LOADOUTS;
+
     // Load mindscape data
     this.loadMindscapeData();
   }
@@ -3955,6 +3959,20 @@ async generateShareImage() {
     this.saveUidHistory();
   }
 
+  /**
+   * Reload builds after a UID import has saved them. Returns false if they
+   * could not be read back, so the caller can say "saved but not shown"
+   * instead of reporting a failed save.
+   */
+  private async reloadBuildsAfterImport(): Promise<boolean> {
+    try {
+      return await this.buildService.loadBuilds();
+    } catch (error) {
+      console.error('Builds were imported but could not be reloaded:', error);
+      return false;
+    }
+  }
+
   async selectUidFromHistory(historyItem: { uid: string; username: string }) {
     this.showUidHistoryDropdown = false;
 
@@ -3970,7 +3988,7 @@ async generateShareImage() {
       );
 
       if (!enkaResult) {
-        throw new Error('No data received from provided UID');
+        throw new UidImportError(UID_IMPORT_MESSAGES.unreadable);
       }
 
       this.loadingService.hide();
@@ -4019,18 +4037,19 @@ async generateShareImage() {
               // The saved builds now reflect this UID.
               this.setOwningUid(historyItem.uid);
 
-              // Reload builds to show the imported data
-              await this.buildService.loadBuilds();
+              // Reload builds to show the imported data. Checked on its own:
+              // the builds are already saved, so a failure here must not be
+              // reported as a failed save.
+              if (!(await this.reloadBuildsAfterImport())) {
+                this.loadingService.hide();
+                this.showInfo('Builds imported', UID_IMPORT_MESSAGES.savedButNotShown);
+                return;
+              }
               this.loadingService.hide();
             } catch (error) {
               this.loadingService.hide();
               console.error('Import error:', error);
-              this.showInfo(
-                'Import failed',
-                error instanceof Error
-                  ? error.message
-                  : 'Failed to import builds'
-              );
+              this.showInfo('Import failed', describeUidImportError(error, 'save'));
             }
           },
           'Import',
@@ -4045,12 +4064,7 @@ async generateShareImage() {
     } catch (error) {
       this.loadingService.hide();
       console.error('Enka API error:', error);
-      this.showInfo(
-        'Import failed',
-        error instanceof Error
-          ? error.message
-          : 'Failed to fetch data from provided UID'
-      );
+      this.showInfo('Import failed', describeUidImportError(error, 'fetch'));
     }
   }
 
@@ -4270,7 +4284,7 @@ async generateShareImage() {
       );
 
       if (!enkaResult) {
-        throw new Error('No data received from provided UID');
+        throw new UidImportError(UID_IMPORT_MESSAGES.unreadable);
       }
 
       // Captured now: closeEnkaImportModal() clears this.enkaUid before the
@@ -4324,16 +4338,18 @@ async generateShareImage() {
               // The saved builds now reflect this UID.
               this.setOwningUid(importedUid);
 
-              // Reload builds to show the imported data
-              await this.buildService.loadBuilds();
+              // Reload builds to show the imported data. Checked on its own:
+              // the builds are already saved, so a failure here must not be
+              // reported as a failed save.
+              if (!(await this.reloadBuildsAfterImport())) {
+                this.showInfo('Builds imported', UID_IMPORT_MESSAGES.savedButNotShown);
+                return;
+              }
 
             } catch (error) {
               console.error('Import error:', error);
               // Re-open the Enka modal to show error
-              this.enkaImportError =
-                error instanceof Error
-                  ? error.message
-                  : 'Failed to import builds';
+              this.enkaImportError = describeUidImportError(error, 'save');
               this.openEnkaImportModal();
             }
           },
@@ -4366,10 +4382,7 @@ async generateShareImage() {
       }
     } catch (error) {
       console.error('Enka API error:', error);
-      this.enkaImportError =
-        error instanceof Error
-          ? error.message
-          : 'Failed to fetch data from provided UID';
+      this.enkaImportError = describeUidImportError(error, 'fetch');
       this.cdr.markForCheck();
     } finally {
       this.isImportingFromEnka = false;
@@ -4670,8 +4683,11 @@ async generateShareImage() {
       return;
     }
 
-    // Load loadouts for current agent
-    this.agentLoadouts = this.discLoadoutService.getLoadoutsByAgentId(this.selectedBuild.agentId);
+    // Loadouts are shared across all agents
+    this.loadouts = this.discLoadoutService.getAllLoadouts();
+    // An import can replace a loadout under the same id, so cached set
+    // summaries may be out of date
+    this.loadoutSetCountCache.clear();
     this.selectedLoadoutForPreview = null;
     this.loadoutPreviewStats = null;
     this.loadoutValidation = null;
@@ -4736,9 +4752,9 @@ async generateShareImage() {
     }
     this.errorFields.delete('newLoadoutName');
 
-    // Check if agent has reached max loadouts
-    if (!this.discLoadoutService.canAddLoadout(this.selectedBuild.agentId)) {
-      this.notificationService.warning('Maximum of 5 loadouts per agent reached. Please delete an existing loadout first.');
+    // Check if the shared loadout list is full
+    if (!this.discLoadoutService.canAddLoadout()) {
+      this.notificationService.warning(`Maximum of ${this.discLoadoutService.MAX_LOADOUTS} loadouts reached. Please delete an existing loadout first.`);
       return;
     }
 
@@ -4752,13 +4768,12 @@ async generateShareImage() {
     // Save the loadout
     const loadout = this.discLoadoutService.saveLoadout(
       this.newLoadoutName,
-      this.selectedBuild.agentId,
       equippedDiscs
     );
 
     if (loadout) {
       // Refresh the loadout list
-      this.agentLoadouts = this.discLoadoutService.getLoadoutsByAgentId(this.selectedBuild.agentId);
+      this.loadouts = this.discLoadoutService.getAllLoadouts();
       this.newLoadoutName = '';
       this.showSaveCurrentForm = false;
       this.loadoutSetCountCache.clear(); // Clear cache when loadouts change
@@ -4874,9 +4889,9 @@ async generateShareImage() {
     }
     this.errorFields.delete('newLoadoutName');
 
-    // Check if agent has reached max loadouts
-    if (!this.discLoadoutService.canAddLoadout(this.selectedBuild.agentId)) {
-      this.notificationService.warning('Maximum of 5 loadouts per agent reached. Please delete an existing loadout first.');
+    // Check if the shared loadout list is full
+    if (!this.discLoadoutService.canAddLoadout()) {
+      this.notificationService.warning(`Maximum of ${this.discLoadoutService.MAX_LOADOUTS} loadouts reached. Please delete an existing loadout first.`);
       return;
     }
 
@@ -4889,13 +4904,12 @@ async generateShareImage() {
     // Save the loadout
     const loadout = this.discLoadoutService.saveLoadout(
       this.newLoadoutName,
-      this.selectedBuild.agentId,
       this.newLoadoutDiscs
     );
 
     if (loadout) {
       // Refresh the loadout list
-      this.agentLoadouts = this.discLoadoutService.getLoadoutsByAgentId(this.selectedBuild.agentId);
+      this.loadouts = this.discLoadoutService.getAllLoadouts();
       this.newLoadoutName = '';
       this.newLoadoutDiscs = {};
       this.showCreateEmptyForm = false;
@@ -5038,9 +5052,7 @@ async generateShareImage() {
 
     if (success) {
       // Refresh the loadout list
-      if (this.selectedBuild) {
-        this.agentLoadouts = this.discLoadoutService.getLoadoutsByAgentId(this.selectedBuild.agentId);
-      }
+      this.loadouts = this.discLoadoutService.getAllLoadouts();
 
       // Clear preview if this was the previewed loadout
       if (this.selectedLoadoutForPreview?.id === loadout.id) {
@@ -5087,13 +5099,13 @@ async generateShareImage() {
   }
 
   /**
-   * Get remaining loadout slots for current agent
+   * Get remaining loadout slots
    */
   getRemainingLoadoutSlots(): number {
     if (!this.selectedBuild) {
       return 0;
     }
-    return this.discLoadoutService.getRemainingSlots(this.selectedBuild.agentId);
+    return this.discLoadoutService.getRemainingSlots();
   }
 
   /**
@@ -5103,6 +5115,6 @@ async generateShareImage() {
     if (!this.selectedBuild) {
       return false;
     }
-    return this.discLoadoutService.canAddLoadout(this.selectedBuild.agentId);
+    return this.discLoadoutService.canAddLoadout();
   }
 }

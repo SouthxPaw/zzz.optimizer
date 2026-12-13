@@ -162,6 +162,21 @@ export class DbService extends Dexie {
     return await this.discs.add(disc);
   }
 
+  /** Delete every disc in one operation. */
+  async clearDiscs(): Promise<void> {
+    await this.discs.clear();
+  }
+
+  /**
+   * Add or overwrite many discs in one transaction: either all are saved or,
+   * if any write fails, none are.
+   */
+  async putDiscs(discs: Disc[]): Promise<void> {
+    await this.transaction('rw', this.discs, async () => {
+      await this.discs.bulkPut(discs);
+    });
+  }
+
   async updateDisc(uid: string, changes: Partial<Disc>): Promise<number> {
     return await this.discs.update(uid, changes);
   }

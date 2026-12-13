@@ -109,11 +109,16 @@ export class BuildService {
   /**
    * Load all user builds from localStorage
    */
-  async loadBuilds() {
+  /**
+   * Load builds from localStorage. Returns false if they could not be read.
+   * On failure the builds already in memory are kept (at startup there are
+   * none), so a failed reload never blanks out builds that are on screen.
+   */
+  async loadBuilds(): Promise<boolean> {
     // Only run in browser
     if (!isPlatformBrowser(this.platformId)) {
       this.buildsSubject.next([]);
-      return;
+      return true;
     }
 
     try {
@@ -195,8 +200,9 @@ export class BuildService {
       }
     } catch (error) {
       console.error('Error loading builds:', error);
-      this.buildsSubject.next([]);
+      return false;
     }
+    return true;
   }
 
   /**

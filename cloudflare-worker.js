@@ -14,14 +14,71 @@
  * 7. Replace the default code with this file's contents
  * 8. Click "Save and Deploy"
  * 9. Copy your worker URL (e.g., https://enka-zzz-proxy.your-username.workers.dev)
- * 10. Update enka-api.service.ts with your worker URL
+ * 10. Put your worker URL in enkaProxyUrl in src/environments/environment.ts
+ *     and environment.prod.ts. That URL ships in the built app, so treat it
+ *     as public: this worker only ever forwards to Enka's ZZZ profile
+ *     endpoint for a numeric UID.
+ *
+ * Rate limiting needs a binding that the dashboard cannot add, so deploy with
+ * Wrangler instead (wrangler.toml in the repo root sets it up):
+ *   npx wrangler login     (once)
+ *   npx wrangler deploy
+ * Without the binding the worker still runs, just without the limit.
  */
+
+/**
+ * Sites allowed to call this worker from a browser. Requests from any other
+ * site are refused. Requests with no Origin header (scripts, curl) are not
+ * blocked here - the per-IP rate limit is what covers those.
+ */
+const ALLOWED_ORIGINS = ['https://southxpaw.github.io'];
+
+/** Local builds: npm start (4200) and npm run start:local (8080), any port. */
+const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+function isAllowedOrigin(origin) {
+  return ALLOWED_ORIGINS.includes(origin) || LOCAL_ORIGIN.test(origin);
+}
 
 export default {
   async fetch(request, env, ctx) {
+    const origin = request.headers.get('Origin');
+
+    // A browser always sends Origin on a cross-site request, so this stops
+    // other websites from using the worker. It cannot stop scripts, which
+    // can leave Origin out; the rate limit below is for those.
+    if (origin !== null && !isAllowedOrigin(origin)) {
+      return new Response(
+        JSON.stringify({ error: 'origin_not_allowed' }),
+        { status: 403, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Handle CORS preflight requests
     if (request.method === 'OPTIONS') {
       return handleOptions(request);
+    }
+
+    // Per-IP limit (set in wrangler.toml). Approximate and counted per
+    // Cloudflare location. Skipped if the binding is not configured, so a
+    // dashboard deploy without it keeps working.
+    if (env && env.ENKA_LIMITER) {
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      const { success } = await env.ENKA_LIMITER.limit({ key: ip });
+      if (!success) {
+        return new Response(
+          JSON.stringify({ error: 'proxy_rate_limited' }),
+          {
+            status: 429,
+            headers: {
+              'Content-Type': 'application/json',
+              'Retry-After': '60',
+              'Cache-Control': 'no-store, max-age=0',
+              ...corsHeaders(origin)
+            }
+          }
+        );
+      }
     }
 
     // Parse the request URL
@@ -41,7 +98,7 @@ export default {
           status: 400,
           headers: {
             'Content-Type': 'application/json',
-            ...corsHeaders()
+            ...corsHeaders(origin)
           }
         }
       );
@@ -55,7 +112,7 @@ export default {
           status: 400,
           headers: {
             'Content-Type': 'application/json',
-            ...corsHeaders()
+            ...corsHeaders(origin)
           }
         }
       );
@@ -100,7 +157,7 @@ export default {
             headers: {
               'Content-Type': 'application/json',
               'Cache-Control': 'no-store, max-age=0',
-              ...corsHeaders()
+              ...corsHeaders(origin)
             }
           }
         );
@@ -111,7 +168,7 @@ export default {
         status: enkaResponse.status,
         headers: {
           'Content-Type': 'application/json',
-          ...corsHeaders(),
+          ...corsHeaders(origin),
           // Cache for 5 minutes (300 seconds) to reduce API calls.
           // ?fresh=1 skips the cache so a manual import always sees current
           // data. Enka applies its own TTL on top of this either way.
@@ -130,14 +187,14 @@ export default {
       // above so the client can tell 404 from 424 from 500.
       return new Response(
         JSON.stringify({
-          error: 'upstream_unreachable',
-          details: error.message
+          error: 'upstream_unreachable'
+          // error.message stays in the worker log only
         }),
         {
           status: 502,
           headers: {
             'Content-Type': 'application/json',
-            ...corsHeaders()
+            ...corsHeaders(origin)
           }
         }
       );
@@ -168,6 +225,7 @@ function looksLikeJson(response, body) {
  */
 function handleOptions(request) {
   const headers = request.headers;
+  const origin = headers.get('Origin');
 
   if (
     headers.get('Origin') !== null &&
@@ -177,7 +235,7 @@ function handleOptions(request) {
     // Handle CORS preflight requests
     return new Response(null, {
       headers: {
-        ...corsHeaders(),
+        ...corsHeaders(origin),
         'Access-Control-Allow-Methods': 'GET, OPTIONS',
         'Access-Control-Max-Age': '86400', // 24 hours
       }
@@ -193,12 +251,14 @@ function handleOptions(request) {
 }
 
 /**
- * CORS headers to allow requests from any origin
+ * CORS headers. Only reached for an allowed origin or no origin at all, so
+ * the allowed origin is echoed back; with no origin there is nothing to allow.
  */
-function corsHeaders() {
+function corsHeaders(origin) {
   return {
-    'Access-Control-Allow-Origin': '*',
+    ...(origin ? { 'Access-Control-Allow-Origin': origin } : {}),
     'Access-Control-Allow-Methods': 'GET, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
+    'Vary': 'Origin',
   };
 }

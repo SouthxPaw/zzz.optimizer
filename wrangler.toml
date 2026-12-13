@@ -1,0 +1,25 @@
+# Cloudflare Worker: Enka API proxy (cloudflare-worker.js)
+# Deploy: npx wrangler login (once), then npx wrangler deploy
+#
+# name must match the live worker (zzzoptimizer.southxpaw.workers.dev), so a
+# deploy updates it in place instead of creating a second worker.
+name = "zzzoptimizer"
+main = "cloudflare-worker.js"
+compatibility_date = "2025-10-01"
+workers_dev = true
+# No per-version preview URLs: they would be extra public addresses for the
+# same proxy, and nothing uses them.
+preview_urls = false
+
+# Per-IP limit on profile imports. One import is a single request, plus up to
+# 3 retries if Enka itself rate limits, so 10 a minute leaves room for normal
+# use. Counted per Cloudflare location and approximate.
+# Period must be 10 or 60 seconds. namespace_id is any number unique to this
+# limiter within the Cloudflare account.
+[[ratelimits]]
+name = "ENKA_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
