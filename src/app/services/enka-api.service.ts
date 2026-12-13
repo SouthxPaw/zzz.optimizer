@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, throwError, from, timer } from 'rxjs';
 import { switchMap, catchError, retryWhen, mergeMap, map } from 'rxjs/operators';
+import { UID_IMPORT_MESSAGES, UidImportError } from '../utils/uid-import-errors';
 import { Disc, MainStatType, SubStat, SubStatType } from '../models/disc.model';
 import { DiscSlot, WEngine } from '../models/agent.model';
 import { DbService } from './db.service';
@@ -162,8 +163,9 @@ const DISC_SET_MAP: { [key: number]: string } = {
   providedIn: 'root'
 })
 export class EnkaApiService {
-  // Cloudflare Worker proxy URL from environment (kept private, not committed to git)
-  // Set this in src/environments/environment.local.ts (which is gitignored)
+  // Cloudflare Worker proxy URL, set in src/environments/environment.ts and
+  // environment.prod.ts. It is public: it ships in the built app, so the
+  // Worker itself must limit what it does (see cloudflare-worker.js).
   private readonly CLOUDFLARE_WORKER = environment.enkaProxyUrl;
 
   /** A ZZZ UID is digits only. Mirrors the check the Worker enforces. */
@@ -201,8 +203,8 @@ export class EnkaApiService {
 
   /**
    * Fetch player data from Enka Network API by UID
-   * Uses Cloudflare Worker if configured, otherwise falls back to CORS proxies
-   * Retries with exponential backoff when rate limited.
+   * Goes through the Cloudflare Worker; fails with a clear error if it is not
+   * configured. Retries with exponential backoff when rate limited.
    */
   fetchPlayerData(uid: string): Observable<EnkaImportResult> {
     let requestUrl: string;
@@ -211,7 +213,7 @@ export class EnkaApiService {
     } catch (error) {
       // Keep URL-construction failures on the same error channel as request
       // failures so callers only handle one shape.
-      return throwError(() => new Error(this.describeError(error as { status?: number })));
+      return throwError(() => new UidImportError(this.describeError(error as { status?: number })));
     }
 
     return this.http.get<EnkaResponse>(requestUrl).pipe(
@@ -219,8 +221,9 @@ export class EnkaApiService {
       retryWhen(errors =>
         errors.pipe(
           mergeMap((error, index) => {
-            // Only retry on rate limit errors
-            if (error.status === 429 && index < 3) {
+            // Only retry when Enka rate limits. Our own worker's per-IP limit
+            // lasts a minute, so retrying it would only use up more of it.
+            if (error.status === 429 && !EnkaApiService.isProxyRateLimit(error) && index < 3) {
               const delay = Math.pow(2, index) * 500; // 500ms, 1s, 2s
               return timer(delay);
             }
@@ -229,13 +232,13 @@ export class EnkaApiService {
           })
         )
       ),
-      // A public CORS proxy can answer 200 while carrying an error, so the
-      // body has to be inspected before it is treated as a profile.
+      // Something between the user and Enka can answer 200 with a non-profile
+      // body, so it has to be inspected before it is treated as a profile.
       map(response => this.assertUsableResponse(response)),
       switchMap(response => from(this.transformEnkaData(uid, response))),
       catchError(error => {
         console.error('Enka API error:', error);
-        return throwError(() => new Error(this.describeError(error)));
+        return throwError(() => new UidImportError(this.describeError(error)));
       })
     );
   }
@@ -265,6 +268,12 @@ export class EnkaApiService {
     return response;
   }
 
+  /** The worker's own per-IP limit, as opposed to Enka rate limiting it. */
+  private static isProxyRateLimit(error: { error?: unknown }): boolean {
+    const body = error?.error as { error?: string } | null | undefined;
+    return !!body && typeof body === 'object' && body.error === 'proxy_rate_limited';
+  }
+
   /**
    * Turn a failed request into a message that tells the user what actually
    * went wrong and what (if anything) they can do about it.
@@ -276,63 +285,47 @@ export class EnkaApiService {
    * miHoYo's, and a 502 is ours.
    */
   private describeError(
-    error: { status?: number; proxyFailure?: boolean; configurationMissing?: boolean }
+    error: { status?: number; proxyFailure?: boolean; configurationMissing?: boolean; error?: unknown }
   ): string {
-    // No import endpoint is configured, so there is nothing for the user to
-    // retry. Distinguished from a network failure because the fix is ours.
-    if (error.configurationMissing) {
-      return 'Profile import is not configured for this deployment, ' +
-        'so there is no import service to contact.';
+    const m = UID_IMPORT_MESSAGES;
+
+    // No import endpoint is configured. Checked first: it also carries status 0.
+    if (error?.configurationMissing) {
+      return m.notConfigured;
+    }
+
+    // No HTTP status at all means the request worked but turning the profile
+    // into builds failed (transformEnkaData threw), not that the UID is wrong.
+    if (typeof error?.status !== 'number') {
+      return m.unreadable;
     }
 
     switch (error.status) {
       case 0:
         // No HTTP response reached us: offline, DNS failure, blocked by an
         // extension, or the request was rejected before it left the browser.
-        return 'Could not reach the import service. Check your internet connection, ' +
-          'disable any ad blockers for this site, and try again.';
-
+        return m.offline;
       case 400:
-        return 'That UID is not formatted correctly. A ZZZ UID is numbers only, ' +
-          'usually 8-10 digits, shown in the bottom right of the in-game menu.';
-
+        return m.badUid;
       case 403:
-        return 'Enka Network refused the request. If this keeps happening, ' +
-          'please report it so the import service can be updated.';
-
+        return m.refused;
       case 404:
-        return 'UID not found. Make sure your profile is public in game settings ' +
-          'or double check your UID.';
-
+        return m.notFound;
       case 424:
         // Enka's documented "cannot get data from the game" code. Nearly always
         // ZZZ version maintenance, which lasts hours - retrying now is pointless.
-        return 'Zenless Zone Zero is currently in maintenance, so the API ' +
-          'cannot read your profile. Please try importing again once the API is back online.';
-
+        return m.maintenance;
       case 429:
-        return 'the API is rate limiting us. We already retried 3 times - ' +
-          'please wait a minute or two and try again.';
-
-      case 500:
-        return 'API hit an internal error. This is usually temporary, ' +
-          'so please try again in a few minutes.';
-
-      case 502:
-      case 503:
-      case 504:
-        // Two sources: the worker's fetch to Enka threw (502), or the worker
-        // got a non-JSON 200 from Enka (503). In both the API is effectively
-        // unreachable rather than reporting a problem with the request.
-        return 'The API is not responding right now. It may be down or ' +
-          'restarting - please try again in a few minutes.';
+        return EnkaApiService.isProxyRateLimit(error) ? m.tooManyImports : m.serviceBusy;
     }
 
-    if (typeof error.status === 'number' && error.status >= 500) {
-      return 'The import service returned a server error. Please try again later.';
+    // 500, and 502/503/504 from our worker when Enka is unreachable or
+    // answered with something that is not a profile
+    if (error.status >= 500) {
+      return m.serviceDown;
     }
 
-    return 'Failed to fetch data from provided UID. Please double check the UID and try again.';
+    return m.fetchFailed;
   }
 
   /**

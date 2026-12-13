@@ -118,6 +118,29 @@ export class DiscService {
     this.discsSubject.next(updated);
   }
 
+  /**
+   * Save discs from an import file in one batch. A disc you already have is
+   * replaced by the file's version; the rest are added. The database write is
+   * all-or-nothing, and the inventory is updated (and its subscribers told)
+   * once at the end, not once per disc. Throws if the write fails, leaving the
+   * inventory unchanged.
+   */
+  async importDiscs(discs: Disc[]): Promise<void> {
+    if (discs.length === 0) {
+      return;
+    }
+
+    await this.db.putDiscs(discs);
+
+    const byUid = new Map(this.discsSubject.value.map(d => [d.uid, d] as const));
+    for (const disc of discs) {
+      byUid.set(disc.uid, disc);
+    }
+    const updated = [...byUid.values()];
+    this.rebuildIndexes(updated);
+    this.discsSubject.next(updated);
+  }
+
   async updateDisc(uid: string, updates: Partial<Disc>): Promise<void> {
     const current = this.discsSubject.value;
     const index = current.findIndex(d => d.uid === uid);
@@ -187,13 +210,6 @@ export class DiscService {
 
   // Legacy scoring methods removed - now handled by ScoringService
 
-  async importDiscs(discs: Disc[]): Promise<void> {
-    await this.db.bulkAddDiscs(discs);
-    const updated = [...this.discsSubject.value, ...discs];
-    this.rebuildIndexes(updated);
-    this.discsSubject.next(updated);
-  }
-
   exportDiscs(): string {
     return JSON.stringify(this.discsSubject.value, null, 2);
   }
@@ -203,11 +219,8 @@ export class DiscService {
   }
 
   async clearAllDiscs(): Promise<void> {
-    // Clear from database
-    const allDiscs = this.discsSubject.value;
-    for (const disc of allDiscs) {
-      await this.db.deleteDisc(disc.uid);
-    }
+    // One bulk clear of the discs table, instead of a delete per disc
+    await this.db.clearDiscs();
     // Indexes must be cleared too - getDiscById() reads the uid index, so
     // leaving it populated would keep resolving discs that no longer exist.
     this.rebuildIndexes([]);
