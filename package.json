@@ -1,6 +1,6 @@
 {
   "name": "zzz.optimizer",
-  "version": "7.1.23",
+  "version": "7.1.24",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
