@@ -52,19 +52,10 @@ testem.log
 # Only present if a build was interrupted; the next build restores from it.
 /src/assets/data/agents.full.json
 
-# Working directories for build-scripts/compress-wengine-videos.js.
-# -compressed holds encode output pending review; -original holds the
-# untouched source set after --apply swaps the compressed files in.
-/src/assets/data/images/wengine-gifs-compressed/
-/src/assets/data/images/wengine-gifs-original/
-
 # System files
 .DS_Store
 Thumbs.db
 nul
-
-# Encode comparison samples (build-scripts/compress-wengine-videos.js)
-/src/assets/data/images/wengine-samples/
 
 # Cloudflare Wrangler local state (created by npx wrangler deploy)
 .wrangler/

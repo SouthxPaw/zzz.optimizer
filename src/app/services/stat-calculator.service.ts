@@ -30,6 +30,9 @@ interface MindscapeData {
 })
 export class StatCalculatorService {
   private statCache = new Map<string, BaseStats>();
+  // How much HP/ATK/DEF/AM the last applyPercentageFormula call added from % bonuses,
+  // per stats object, so a re-run can back it out instead of counting it as flat
+  private percentPortion = new WeakMap<BaseStats, { hp: number; atk: number; def: number; anomalyMastery: number }>();
   private readonly CACHE_SIZE_LIMIT = 10000; // Up from 1000 for 20-30% speedup
 
   // Mindscape data loaded from mindscape-stats.json (manually curated source of truth)
@@ -854,13 +857,18 @@ export class StatCalculatorService {
     const wEngineBaseATK = wEngineBaseIsDef ? 0 : wEngineBase;
     const wEngineBaseDEF = wEngineBaseIsDef ? wEngineBase : 0;
 
-    const flatHPFromDiscs = stats.hp - baseHP;
-    const flatATKFromDiscs = stats.atk - baseATK - wEngineBaseATK;
-    const flatDEFFromDiscs = stats.def - baseDEF - wEngineBaseDEF;
+    // This runs more than once per build (after set bonuses, then again after passives
+    // and refinement bonuses). Back out what the previous run added from % bonuses,
+    // or the second run would treat it as flat and apply the % on top of it again.
+    const prev = this.percentPortion.get(stats) ?? { hp: 0, atk: 0, def: 0, anomalyMastery: 0 };
+
+    const flatHPFromDiscs = stats.hp - prev.hp - baseHP;
+    const flatATKFromDiscs = stats.atk - prev.atk - baseATK - wEngineBaseATK;
+    const flatDEFFromDiscs = stats.def - prev.def - baseDEF - wEngineBaseDEF;
 
     // For Anomaly Mastery, flat bonuses come from mindscape effects only
     // (there are no flat Anomaly Mastery substats or W-Engine bonuses)
-    const flatAnomalyMasteryBonuses = stats.anomalyMastery - baseAnomalyMastery;
+    const flatAnomalyMasteryBonuses = stats.anomalyMastery - prev.anomalyMastery - baseAnomalyMastery;
 
     // Apply ZZZ formula: Final = (Base × (1 + %)) + Flat Bonuses
     // Base for HP = Agent base only
@@ -870,24 +878,24 @@ export class StatCalculatorService {
     // For these agents, baseHP already includes the ascension bonus (naked HP for display)
     // But HP% bonuses must be calculated from the PRE-ASCENSION base
     // Formula: nakedHP + (preAscensionBase × HP%) + flatHP
-    if (agent.hasHPAscension && agent.hpAscensionPercent) {
-      // baseHP is the naked HP (with ascension included)
-      // Calculate pre-ascension base for HP% multiplication
-      const preAscensionBase = baseHP / (1 + agent.hpAscensionPercent / 100);
-      const hpFromPercent = preAscensionBase * (stats.hppercent / 100);
-      stats.hp = baseHP + hpFromPercent + flatHPFromDiscs;
-    } else {
-      stats.hp = baseHP * (1 + stats.hppercent / 100) + flatHPFromDiscs;
-    }
-    const calculatedATK = (baseATK + wEngineBaseATK) * (1 + stats.atkpercent / 100) + flatATKFromDiscs;
-    stats.atk = calculatedATK;
-    stats.def = (baseDEF + wEngineBaseDEF) * (1 + stats.defpercent / 100) + flatDEFFromDiscs;
-
-    // Apply Anomaly Mastery percentage formula:
-    // Final = Base × (1 + Anomaly Mastery%) + Flat Bonuses
+    const hpPercentBase = agent.hasHPAscension && agent.hpAscensionPercent
+      // baseHP is the naked HP (with ascension included); HP% scales off the pre-ascension base
+      ? baseHP / (1 + agent.hpAscensionPercent / 100)
+      : baseHP;
+    const hpFromPercent = hpPercentBase * (stats.hppercent / 100);
+    const atkFromPercent = (baseATK + wEngineBaseATK) * (stats.atkpercent / 100);
+    const defFromPercent = (baseDEF + wEngineBaseDEF) * (stats.defpercent / 100);
+    // Anomaly Mastery: Final = Base × (1 + AM%) + Flat Bonuses
     // Percentage sources: Disc 6 main stat (30%), Set bonuses (e.g., Phaethon 2pc 8%)
     // Flat sources: Mindscape effects
-    stats.anomalyMastery = baseAnomalyMastery * (1 + stats.anomalyMasteryPercent / 100) + flatAnomalyMasteryBonuses;
+    const amFromPercent = baseAnomalyMastery * (stats.anomalyMasteryPercent / 100);
+
+    stats.hp = baseHP + hpFromPercent + flatHPFromDiscs;
+    stats.atk = baseATK + wEngineBaseATK + atkFromPercent + flatATKFromDiscs;
+    stats.def = baseDEF + wEngineBaseDEF + defFromPercent + flatDEFFromDiscs;
+    stats.anomalyMastery = baseAnomalyMastery + amFromPercent + flatAnomalyMasteryBonuses;
+
+    this.percentPortion.set(stats, { hp: hpFromPercent, atk: atkFromPercent, def: defFromPercent, anomalyMastery: amFromPercent });
 
     // Apply Impact percentage formula:
     // Final = Base × (1 + Impact%) + Flat Bonuses

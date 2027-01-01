@@ -533,26 +533,9 @@
 
           <div *ngIf="selectedBuild.equippedWEngine" class="wengine-details">
             <div class="wengine-header">
-              <!-- Container for W-Engine icon (video or image) -->
               <div class="wengine-icon-container">
-                <!-- Animated MP4 for desktop -->
-                <video
-                  *ngIf="isWEngineAnimated(selectedBuild.equippedWEngine)"
-                  [src]="getWEngineIconPath(selectedBuild.equippedWEngine)"
-                  [title]="selectedBuild.equippedWEngine.name"
-                  class="wengine-icon animated"
-                  autoplay
-                  loop
-                  [muted]="true"
-                  playsinline
-                  (canplay)="onWEngineVideoReady($event)"
-                  (loadeddata)="onWEngineVideoReady($event)"
-                  (error)="onWEngineVideoError($event, selectedBuild.equippedWEngine)"
-                  preload="auto"
-                ></video>
-                <!-- Static image for mobile or as fallback when video fails -->
                 <img
-                  *ngIf="!isWEngineAnimated(selectedBuild.equippedWEngine) && selectedBuild.equippedWEngine.icon"
+                  *ngIf="selectedBuild.equippedWEngine.icon"
                   [src]="selectedBuild.equippedWEngine.icon"
                   [alt]="selectedBuild.equippedWEngine.name"
                   [title]="selectedBuild.equippedWEngine.name"

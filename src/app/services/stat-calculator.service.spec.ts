@@ -182,6 +182,41 @@ describe('StatCalculatorService', () => {
     });
   });
 
+  describe('percentage bonuses', () => {
+    // 700 agent ATK + 600 W-Engine base ATK, 30% ATK substat, one 316 flat ATK disc:
+    // (700 + 600) × 1.3 + 316 = 2006
+    function wEngine(properties: any[] = []): any {
+      return {
+        id: 'w-1', name: 'Test W-Engine', rarity: 'S', specialty: 'Attack', baseAtk: 600,
+        subStat: { type: 'ATK%', value: 30 },
+        effect: { name: 'Effect', description: '', properties },
+      };
+    }
+    const erEffect = [{ name: 'Energy Regen', type: 'Energy_Regen', values: { W1: 10, W2: 10, W3: 10, W4: 10, W5: 10 } }];
+
+    it('applies ATK% once when the W-Engine effect re-runs the formula', () => {
+      const discs = { Drive1: disc('Drive1' as DiscSlot) } as any;
+      const stats = service.calculateFinalStats(agent(), 60, wEngine(erEffect), discs);
+      expect(stats.atk).toBe(2006);
+    });
+
+    it('matches with and without W-Engine effect bonuses when the effect adds no ATK', () => {
+      const discs = { Drive1: disc('Drive1' as DiscSlot) } as any;
+      const on = service.calculateFinalStats(agent(), 60, wEngine(erEffect), discs);
+      const off = service.calculateFinalStats(agent(), 60, wEngine(erEffect), discs, 0, 1, false);
+      expect(on.atk).toBe(off.atk);
+      expect(on.hp).toBe(off.hp);
+      expect(on.def).toBe(off.def);
+    });
+
+    it('keeps a flat passive ATK bonus flat', () => {
+      const a = agent({ scoring: { buffs: [{ type: 'ATKBonus', value: '100', format: '' }] } as any });
+      const discs = { Drive1: disc('Drive1' as DiscSlot) } as any;
+      const stats = service.calculateFinalStats(a, 60, wEngine(), discs);
+      expect(stats.atk).toBe(2106);
+    });
+  });
+
   describe('stat cache correctness', () => {
     it('returns equal results from cache hit and fresh computation', () => {
       const discs = { Drive1: disc('Drive1' as DiscSlot) };

@@ -852,7 +852,6 @@
 .build-portrait .agent-icon{border-radius:0}
 .agent-name-label{font-weight:bold;color:var(--gold);text-align:left;font-family:Arial,sans-serif;white-space:nowrap;overflow:visible}
 .wengine-icon{width:80px;height:80px;object-fit:contain;border-radius:8px;background:rgba(0,0,0,.3);padding:8px}
-.wengine-icon.animated{border-radius:50%;background:transparent}
 .wengine-header{display:flex;gap:15px;align-items:center;margin-bottom:15px;padding:12px;background:rgba(0,217,255,.05);border-radius:8px}
 .wengine-info h4{margin:0 0 5px;color:var(--gold);font-size:1.1em}
 .wengine-rarity{color:#ffd700;font-size:.9em;margin:0}

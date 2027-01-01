@@ -1,6 +1,17 @@
 {
   "versions": [
     {
+      "version": "7.1.23",
+      "date": "2027-01-01",
+      "features": [],
+      "fixes": [
+        "Percent bonuses to ATK, HP, DEF and Anomaly Mastery were counted twice for most builds, which made those stats higher than they are in-game. They're now counted once, so your numbers may go down"
+      ],
+      "improvements": [
+        "Removed the animated W-Engine icons. W-Engines now always just show the image."
+      ]
+    },
+    {
       "version": "7.1.22",
       "date": "2026-12-12",
       "features": [
