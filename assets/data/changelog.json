@@ -5,7 +5,7 @@
       "date": "2027-01-01",
       "features": [],
       "fixes": [
-        "Kafka's Core Passive now gives 90 Anomaly Proficiency instead of 84"
+        "Fixed Kafka's Core Passive giving the wrong amount of Anomaly Proficiency"
       ],
       "improvements": []
     },

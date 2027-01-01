@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1798833416649,
+  "timestamp": 1798833985033,
   "index": "/zzz.optimizer/index.html",
   "assetGroups": [
     {
@@ -425,7 +425,7 @@
     "/zzz.optimizer/assets/data/agent-stat-weights.json": "ea80ddf29fe609fac8193644103e7e7ecd0f475b",
     "/zzz.optimizer/assets/data/agents.full.json": "84869d2f7989ea50e76ee1b134cbcee14175dd11",
     "/zzz.optimizer/assets/data/agents.json": "397d5467fc584f58c9fe2f8f8453d87f2e7d5e19",
-    "/zzz.optimizer/assets/data/changelog.json": "555f8cde02d5483ecd3f4bbff4cd4b930f3df062",
+    "/zzz.optimizer/assets/data/changelog.json": "b14b1880fcf02bd5d166ead8a1e20981049f212c",
     "/zzz.optimizer/assets/data/images/agents/Alice.webp": "2a7c5c22ae2069e13793487ab73d9a77c36529bc",
     "/zzz.optimizer/assets/data/images/agents/Anby.webp": "63d99083bdab91391dbbf39b3a2c275c144ac70f",
     "/zzz.optimizer/assets/data/images/agents/Anton.webp": "121289fe76204c760bfa0451ef45a0b0574dfe57",
