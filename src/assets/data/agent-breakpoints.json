@@ -5101,7 +5101,7 @@
           "optimal": 0
         },
         "anomalyProficiency": {
-          "min": 300,
+          "min": 320,
           "optimal": 350
         },
         "pen": {
